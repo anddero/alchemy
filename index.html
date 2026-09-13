@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Silkroad Alchemy Simulator</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <h1>Silkroad Alchemy Simulator</h1>
+  <nav class="tabs">
+    <button class="tab active" data-tab="alchemy">Alchemy</button>
+    <button class="tab" data-tab="inventory">Inventory &amp; Storage</button>
+    <button class="tab" data-tab="character">Character</button>
+    <button class="tab" data-tab="auto">Auto Alchemy</button>
+    <button class="tab" data-tab="rates">Enhancement Rates</button>
+    <button class="tab" data-tab="settings">Settings</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ALCHEMY ------------------------------------------------------------->
+  <section class="panel active" id="tab-alchemy">
+    <div class="columns">
+      <div class="card">
+        <h2>Alchemy Window</h2>
+        <p class="hint">
+          Click an item in the inventory to select it, then click a stone (applies its attribute) or an
+          elixir together with a lucky powder (performs an enhancement attempt), and press Enhance.
+        </p>
+        <div class="alchemy-window">
+          <div class="alchemy-cell">
+            <div class="alchemy-slot" id="slot-item"></div>
+            <span class="alchemy-label">Item</span>
+          </div>
+          <div class="alchemy-cell">
+            <div class="alchemy-slot" id="slot-consumable"></div>
+            <span class="alchemy-label">Stone / Elixir</span>
+          </div>
+          <div class="alchemy-cell">
+            <div class="alchemy-slot" id="slot-powder"></div>
+            <span class="alchemy-label">Lucky Powder</span>
+          </div>
+          <div class="alchemy-buffs" id="alchemy-buffs"></div>
+        </div>
+
+        <div class="chances" id="chance-preview"></div>
+
+        <div class="progress"><div class="progress-bar" id="alchemy-progress"></div></div>
+        <div class="row gap wrap">
+          <button class="primary" id="btn-enhance" disabled>Enhance</button>
+          <button id="btn-clear-alchemy">Clear window</button>
+        </div>
+        <div class="result" id="alchemy-result"></div>
+      </div>
+
+      <div class="card">
+        <h2>Inventory <span class="muted" id="alchemy-inv-usage"></span></h2>
+        <div class="pager" id="alchemy-inv-pager"></div>
+        <div class="grid" id="alchemy-inventory-grid"></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- INVENTORY ----------------------------------------------------------->
+  <section class="panel" id="tab-inventory">
+    <div class="columns">
+      <div class="card">
+        <h2>Inventory <span class="muted" id="inv-usage"></span></h2>
+        <p class="hint">Gear does not stack here. Click a slot to move it into the storage.</p>
+        <div class="pager" id="inv-pager"></div>
+        <div class="grid" id="inventory-grid"></div>
+        <div class="row gap wrap">
+          <button id="btn-store-all-gear">Store all gear</button>
+          <button id="btn-store-all">Store everything</button>
+          <button class="danger" id="btn-clear-inventory">Clear inventory</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Storage <span class="muted" id="sto-usage"></span></h2>
+        <p class="hint">Everything stacks here, including gear with the same level and attributes.</p>
+        <div class="row gap wrap">
+          <label>Transfer amount <input type="number" id="transfer-amount" value="1" min="1" max="1000000" /></label>
+          <span class="hint">Click a slot on either side to move that many units across.</span>
+        </div>
+        <div class="pager" id="sto-pager"></div>
+        <div class="grid" id="storage-grid"></div>
+        <div class="row gap wrap">
+          <button class="danger" id="btn-clear-storage">Clear storage</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Add items manually</h2>
+      <div class="row gap wrap add-form">
+        <label>Type
+          <select id="add-type">
+            <option value="item">Item (gear)</option>
+            <option value="elixir">Elixir</option>
+            <option value="powder">Lucky Powder</option>
+            <option value="lucky">Lucky Stone</option>
+            <option value="steady">Steady Stone</option>
+          </select>
+        </label>
+        <label>Quantity <input type="number" id="add-qty" value="1" min="1" max="1000000" /></label>
+        <label>Enhancement <input type="number" id="add-level" value="0" min="0" max="22" /></label>
+        <label>Lucky stacks <input type="number" id="add-lucky" value="0" min="0" max="6" /></label>
+        <label>Steady stacks <input type="number" id="add-steady" value="0" min="0" max="6" /></label>
+        <label class="check"><input type="checkbox" id="add-degraded" /> Durability reduced</label>
+        <label>Destination
+          <select id="add-dest">
+            <option value="inventory">Inventory</option>
+            <option value="storage">Storage</option>
+          </select>
+        </label>
+        <button class="primary" id="btn-add-items">Add</button>
+      </div>
+      <div class="result" id="add-result"></div>
+    </div>
+  </section>
+
+  <!-- CHARACTER ----------------------------------------------------------->
+  <section class="panel" id="tab-character">
+    <div class="card">
+      <h2>Character buffs</h2>
+      <p class="hint">These are worn by the character and apply to every enhancement attempt, manual or automatic.</p>
+      <div class="buff-list" id="buff-list"></div>
+    </div>
+  </section>
+
+  <!-- AUTO ---------------------------------------------------------------->
+  <section class="panel" id="tab-auto">
+    <div class="card">
+      <h2>Automatic Alchemy</h2>
+
+      <h3 class="section-title">Target</h3>
+      <div class="form-grid">
+        <label>Target enhancement level <input type="number" id="auto-target" min="1" max="22" value="14" /></label>
+        <label class="check"><input type="checkbox" id="auto-store" checked /> Store succeeded items when nothing is left to do</label>
+      </div>
+      <p class="hint">Without this the session stops as soon as every item has reached the target or vanished.</p>
+
+      <hr class="sep" />
+      <h3 class="section-title">Lucky stones</h3>
+      <div class="form-grid">
+        <label>Use from level <input type="number" id="auto-lucky-from" min="0" max="22" value="9" /></label>
+        <label>Stacks to apply <input type="number" id="auto-lucky-stacks" min="0" max="6" value="1" /></label>
+      </div>
+
+      <hr class="sep" />
+      <h3 class="section-title">Steady stones</h3>
+      <div class="form-grid">
+        <label>Use from level <input type="number" id="auto-steady-from" min="0" max="22" value="5" /></label>
+        <label>Stacks to apply <input type="number" id="auto-steady-stacks" min="0" max="6" value="1" /></label>
+      </div>
+      <p class="hint">Set "use from level" above the target to never use that stone.</p>
+
+      <hr class="sep" />
+      <h3 class="section-title">Refilling</h3>
+      <div class="form-grid">
+        <label class="check"><input type="checkbox" id="auto-refill" /> Auto-refill (never run out)</label>
+        <label>Refill stack size <input type="number" id="auto-refill-amount" min="1" max="1000000" value="100" /></label>
+        <label>Refill item count <input type="number" id="auto-refill-items" min="1" max="200" value="10" /></label>
+      </div>
+
+      <hr class="sep" />
+      <h3 class="section-title">Other</h3>
+      <div class="form-grid">
+        <label>Pause between actions (ms) <input type="number" id="auto-action-delay" min="0" max="10000" value="100" /></label>
+      </div>
+      <p class="hint">
+        Every attempt consumes one elixir and one lucky powder. Character buffs are configured on the
+        Character tab and the time each step takes comes from the Settings tab.
+      </p>
+
+      <hr class="sep" />
+      <div class="row gap">
+        <button class="primary" id="btn-auto-start">Start session</button>
+        <button class="danger" id="btn-auto-stop" disabled>Stop</button>
+      </div>
+      <div class="result" id="auto-status"></div>
+    </div>
+  </section>
+
+  <!-- RATES --------------------------------------------------------------->
+  <section class="panel" id="tab-rates">
+    <div class="card">
+      <h2>Base enhancement chances</h2>
+      <p class="hint">
+        Success + Failure + Destruction always add up to 100% &mdash; Failure is derived from the values you enter.
+        Destruction is clamped whenever success + destruction would exceed 100%, and failure is kept at a
+        minimum of 1% unless the success chance is 99% or higher.
+        "Durability reduced" is an independent chance (0-100%) that is rolled only when the attempt fails.
+        These base rates assume an attempt with an elixir and a lucky powder.
+      </p>
+      <div class="table-wrap">
+        <table class="rates" id="rates-table"></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Modifiers (with / without)</h2>
+      <p class="hint">
+        Added to the base chances of the level. The lucky stone values are applied once per lucky stack
+        on the item (up to 6). Success and destruction are independent knobs.
+      </p>
+      <div class="table-wrap">
+        <table class="rates" id="modifiers-table"></table>
+      </div>
+      <div class="row gap">
+        <button id="btn-reset-rates" class="danger">Reset to defaults</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Calculated probabilities</h2>
+      <p class="hint">
+        Effective chances per level. The sections are cumulative: each one also includes everything from the
+        sections to its left. Suc = success, Fail = back to +0, Des = destruction, Red = durability reduced.
+      </p>
+      <div class="row gap wrap" id="calc-filters"></div>
+      <div class="row gap wrap">
+        <label>Lucky stacks <input type="number" id="calc-lucky-stacks" min="1" max="6" value="1" /></label>
+        <label class="check"><input type="checkbox" id="calc-steady" /> Item has a steady stack (no durability loss)</label>
+      </div>
+      <div class="table-wrap">
+        <table class="rates" id="calc-table"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS ------------------------------------------------------------>
+  <section class="panel" id="tab-settings">
+    <div class="card">
+      <h2>General settings</h2>
+      <div class="form-grid">
+        <label>Inventory pages (4 x 8 slots each) <input type="number" id="set-inv-pages" min="1" max="10" /></label>
+        <label>Storage pages (6 x 5 slots each) <input type="number" id="set-sto-pages" min="1" max="20" /></label>
+        <label>Enhancement time (ms per step) <input type="number" id="set-speed" min="1" max="60000" /></label>
+      </div>
+      <div class="row gap wrap">
+        <button class="primary" id="btn-save-settings">Apply</button>
+        <button id="btn-export">Export save</button>
+        <button id="btn-import">Import save</button>
+        <button class="danger" id="btn-reset-all">Reset everything</button>
+      </div>
+      <textarea id="save-data" class="save-data" placeholder="Save data (JSON)"></textarea>
+    </div>
+  </section>
+</main>
+
+<footer class="log-footer">
+  <div class="card">
+    <div class="row gap wrap">
+      <h2>Statistics</h2>
+      <button id="btn-reset-stats">Reset stats</button>
+    </div>
+    <div class="stats-groups" id="stats-block"></div>
+    <h3 class="section-title">Per level</h3>
+    <div class="table-wrap">
+      <table class="level-stats" id="stats-levels"></table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row gap wrap">
+      <h2>Log</h2>
+      <button id="btn-clear-log">Clear log</button>
+    </div>
+    <div class="log" id="game-log"></div>
+  </div>
+</footer>
+
+<div id="tooltip" class="tooltip"></div>
+
+<script src="js/config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/auto.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>

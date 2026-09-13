@@ -1,0 +1,263 @@
+/* Automatic alchemy: a bot that drives the same alchemy window a player uses. */
+
+const Auto = {
+  running: false,
+  timer: null,
+  stopReason: '',
+  /** Hooks assigned by the UI layer. */
+  onUpdate: null,
+  onLog: null,
+  onProgress: null
+};
+
+const RESERVED_MATERIAL_SLOTS = MATERIAL_TYPES.length;
+
+function autoLog(message, kind) {
+  if (Auto.onLog) Auto.onLog(message, kind || 'info');
+}
+
+function autoUpdate() {
+  if (Auto.onUpdate) Auto.onUpdate();
+}
+
+function clearAlchemyWindow() {
+  State.alchemy = { itemIndex: null, consumable: null, powder: false };
+}
+
+function topUpMaterials(types) {
+  for (const type of types) {
+    if (countType(State.inventory, type) > 0) continue;
+    const added = addItems(State.inventory, makeSpec(type), State.auto.refillAmount);
+    if (added > 0) autoLog(`Refilled ${formatNumber(added)} x ${ITEM_TYPES[type].label}.`, 'info');
+  }
+}
+
+/** Moves a single inventory slot into the storage; false when the storage is full. */
+function storeSlot(index) {
+  const slot = State.inventory.slots[index];
+  if (!slot) return true;
+  if (addItems(State.storage, specOf(slot), slot.qty) < slot.qty) {
+    stopAuto('Storage is full.', 'bad');
+    return false;
+  }
+  autoLog(`Stored item +${slot.level}${slot.degraded ? ' (durability reduced)' : ''}.`, 'good');
+  State.inventory.slots[index] = null;
+  if (State.alchemy.itemIndex === index) clearAlchemyWindow();
+  return true;
+}
+
+/** Moves every piece of gear from the inventory into the storage. */
+function storeAllGear() {
+  let stored = 0;
+  State.inventory.slots.forEach((slot, i) => {
+    if (!slot || slot.type !== 'item') return;
+    const moved = addItems(State.storage, specOf(slot), slot.qty);
+    if (moved >= slot.qty) State.inventory.slots[i] = null;
+    else slot.qty -= moved;
+    stored += moved;
+  });
+  return stored;
+}
+
+/** Adds a batch of fresh +0 items, as far as the free slots allow. */
+function refillInventoryWithItems() {
+  const reserve = State.auto.refill ? RESERVED_MATERIAL_SLOTS : 0;
+  const usedByMaterials = State.inventory.slots.filter(s => s && s.type !== 'item').length;
+  const room = Math.max(0, freeSlots(State.inventory) - Math.max(0, reserve - usedByMaterials));
+  const wanted = Math.min(room, Math.max(1, State.auto.refillItems));
+  if (wanted <= 0) return 0;
+  return addItems(State.inventory, makeSpec('item', 0, false, 0, 0), wanted);
+}
+
+function stopAuto(reason, kind) {
+  if (!Auto.running && !reason) return;
+  Auto.running = false;
+  if (Auto.timer) clearTimeout(Auto.timer);
+  Auto.timer = null;
+  Auto.stopReason = reason || 'Stopped.';
+  State.alchemy.consumable = null;  State.alchemy.powder = false;
+
+  autoLog(`Session ended: ${Auto.stopReason}`, kind || 'warn');
+  saveState();
+  autoUpdate();
+}
+
+function startAuto() {
+  if (Auto.running) return;
+  const cfg = State.auto;
+  if (cfg.target < 1 || cfg.target > MAX_LEVEL) {
+    autoLog('Invalid target level.', 'bad');
+    return;
+  }
+
+  clearAlchemyWindow();
+  statsResume(State.stats);
+  Auto.stopReason = '';  Auto.running = true;
+  autoLog(`Session started. Target +${cfg.target}, lucky x${cfg.luckyStacks} from +${cfg.luckyFrom}, ` +
+    `steady x${cfg.steadyStacks} from +${cfg.steadyFrom}${cfg.refill ? ', auto-refill ON' : ''}`, 'good');
+  autoUpdate();
+  autoTick();
+}
+
+/** Selects the next item in the inventory; returns false when the session cannot continue. */
+function pickNextItem() {
+  const target = State.auto.target;
+  let index = findGearIndex(State.inventory, s => s.level < target);
+
+  if (index === -1) {
+    // Every item in the inventory has either vanished or been stored.
+    if (!State.auto.refill) {
+      stopAuto('No more items to enhance.', 'warn');
+      return false;
+    }
+
+    topUpMaterials(MATERIAL_TYPES);
+    const added = refillInventoryWithItems();
+    if (added <= 0) {
+      stopAuto('Could not refill the inventory (no free slots).', 'bad');
+      return false;
+    }
+    autoLog(`Inventory refilled with ${formatNumber(added)} fresh +0 item(s).`, 'info');
+    State.stats.totalItems += added;    index = findGearIndex(State.inventory, s => s.level < target);
+    if (index === -1) {
+      stopAuto('No usable items after refill.', 'bad');
+      return false;
+    }
+  }
+
+  clearAlchemyWindow();
+  State.alchemy.itemIndex = index;
+  State.stats.itemsAttempted++;
+  return true;
+}
+
+/** The stone the bot wants to put on the item before the next attempt, if any. */
+function nextWantedStone(item) {
+  const cfg = State.auto;
+  if (item.level >= cfg.steadyFrom && (Number(item.steady) || 0) < Math.min(cfg.steadyStacks, MAX_STEADY)) {
+    return 'steady';
+  }
+  if (item.level >= cfg.luckyFrom && (item.lucky || 0) < Math.min(cfg.luckyStacks, MAX_LUCKY)) {
+    return 'lucky';
+  }
+  return null;
+}
+
+/** Waits the player-like pause before the next action. */
+function scheduleNextAction() {
+  autoUpdate();
+  Auto.timer = setTimeout(autoTick, Math.max(0, State.auto.actionDelayMs));
+}
+
+function ensureMaterial(type) {
+  if (State.auto.refill) topUpMaterials([type]);
+  if (countType(State.inventory, type) < 1) {
+    stopAuto(`Out of materials: ${ITEM_TYPES[type].label}.`, 'bad');
+    return false;
+  }
+  return true;
+}
+
+/** Performs the single next action a player would do in the alchemy window. */
+function autoTick() {
+  if (!Auto.running) return;
+
+  const target = State.auto.target;
+  const item = selectedItem();
+
+  if (item && item.level >= target) {
+    State.alchemy.itemIndex = null;
+    scheduleNextAction();
+    return;
+  }
+
+  if (!item) {
+    const next = findGearIndex(State.inventory, s => s.level < target);
+    if (next === -1) {
+      const finished = findGearIndex(State.inventory, s => s.level >= target);
+      if (finished !== -1) {
+        if (!State.auto.autoStore) {
+          stopAuto('Nothing left to enhance.', 'warn');
+          return;
+        }
+        if (storeSlot(finished)) scheduleNextAction();
+        return;
+      }
+    }
+    if (pickNextItem()) scheduleNextAction();
+    return;
+  }
+
+  const stone = nextWantedStone(item);
+  const wanted = stone || 'elixir';
+
+  if (State.alchemy.consumable !== wanted) {
+    if (!ensureMaterial(wanted)) return;
+    State.alchemy.consumable = wanted;
+    State.alchemy.powder = false;
+    scheduleNextAction();
+    return;
+  }
+
+  if (!stone && !State.alchemy.powder) {
+    if (!ensureMaterial('powder')) return;
+    State.alchemy.powder = true;
+    scheduleNextAction();
+    return;
+  }
+
+  autoUpdate();
+  const duration = Math.max(1, State.config.speedMs);
+  if (Auto.onProgress) Auto.onProgress(duration);
+  Auto.timer = setTimeout(() => autoResolve(stone), duration);
+}
+
+function autoResolve(stone) {
+  if (!Auto.running) return;
+
+  const item = selectedItem();
+  if (!item) {
+    scheduleNextAction();
+    return;
+  }
+
+  if (stone) {
+    if (applyStone(State.inventory, item, stone)) {
+      recordStoneUse(State.stats, stone);
+      autoLog(`+${item.level}: ${ITEM_TYPES[stone].label} applied ` +
+        `(lucky ${item.lucky || 0}, steady ${Number(item.steady) || 0}).`, 'info');
+    }
+  } else {
+    const result = performAttempt(State.inventory, item, State.character);
+    if (!result) {
+      stopAuto('Attempt could not be performed.', 'bad');
+      return;
+    }
+
+    recordAttempt(State.stats, result.level, result);
+    const from = `+${result.level}`;
+
+    if (result.outcome === 'success') {
+      if (item.level >= State.auto.target) {
+        State.stats.itemsReachedTarget++;
+        autoLog(`${from} -> +${item.level} SUCCESS - target reached.`, 'good');
+      } else {
+        autoLog(`${from} -> +${item.level} success.`, 'good');
+      }
+    } else if (result.outcome === 'destroy') {
+      State.stats.itemsDestroyed++;
+      autoLog(`${from} DESTROYED - item vanished.`, 'bad');
+      State.inventory.slots[State.alchemy.itemIndex] = null;
+      State.alchemy.itemIndex = null;
+    } else {
+      autoLog(`${from} failed -> +0` +
+        (result.absorbed ? ' (steady stack consumed)' : result.degraded ? ' (durability reduced)' : '') + '.',
+        result.degraded ? 'bad' : 'warn');
+    }
+  }
+
+  State.alchemy.consumable = null;
+  State.alchemy.powder = false;
+  saveState();
+  scheduleNextAction();
+}

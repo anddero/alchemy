@@ -1,2 +1,60 @@
 # alchemy
-Silkroad Alchemy Simulator
+
+Silkroad Alchemy Simulator — a dependency-free web app that simulates Silkroad Online style
+item enhancement (alchemy).
+
+## Running
+
+Open `index.html` in a browser. No build step, no server required. The whole state
+(inventory, storage, character buffs, rate tables, settings) is persisted in `localStorage`.
+
+## Alchemy window
+
+1. Click an item in the inventory — it is shown in the alchemy window and stays in its slot.
+2. Click a Lucky Stone or Steady Stone and press **Enhance** to apply it: the stone is consumed
+   and the item gains a lucky stack (up to 6) or the steady attribute.
+3. Click an Elixir plus a Lucky Powder and press **Enhance** to make an enhancement attempt.
+   Both are consumed together; an attempt is not possible without the powder.
+4. Lucky stacks are spent by the attempt. The steady attribute stays on the item until a failure
+   would have reduced its durability — then the attribute is burned instead.
+
+Character buffs (Avatar, Premium, Job Suit) live on the **Character** tab and apply to every
+attempt, manual or automatic.
+
+## Containers
+
+The inventory has 4 x 8 slots per page over 3 pages and does not stack gear; materials stack up
+to 1,000,000 per stack. The storage has 6 x 5 slots per page over 5 pages and stacks everything,
+including gear with the same level, lucky stacks, steady and durability state. Hovering a slot
+shows a tooltip with the item stats. Page counts can be changed on the Settings tab.
+
+## Rates
+
+The **Enhancement Rates** tab holds a configurable table for +1 … +22 (success, destruction,
+durability reduced — failure is derived so the three add up to 100%), the modifier table
+(lucky stone per stack, avatar, premium, job suit) and a cumulative calculated probability table
+with per-section filters.
+
+Clamping rules: destruction is clamped when success + destruction would exceed 100%, and failure
+stays at a minimum of 1% unless the success chance is 99% or higher.
+
+## Auto alchemy
+
+Configure the target level, from which level lucky / steady stones are used (and how many lucky
+stacks to apply), and the attempt speed. Each item is pushed until it reaches the target,
+vanishes, or the session runs out of materials. With auto-refill enabled, materials are topped
+up, finished items are stored once every item in the inventory has either vanished or reached
+the target, and the inventory is refilled with fresh +0 items. Full per-session statistics and a
+per-level breakdown are collected, plus a live log. The alchemy tab has the same statistics for
+manual play with start / pause / reset recording controls.
+
+## Layout
+
+- `index.html` — markup for all tabs
+- `styles.css` — styling
+- `icons/` — item, material and buff icons (Job Suit is still a placeholder SVG)
+- `js/config.js` — constants, default rate tables and default settings
+- `js/state.js` — state, containers (inventory / storage) and persistence
+- `js/engine.js` — chance calculation, stone application and enhancement attempts
+- `js/auto.js` — automatic alchemy session driver
+- `js/ui.js` — rendering and event wiring
