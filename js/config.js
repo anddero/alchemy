@@ -26,7 +26,7 @@ const MATERIAL_TYPES = ['elixir', 'powder', 'lucky', 'steady'];
 const MODIFIER_KEYS = ['lucky', 'avatar', 'premium', 'jobsuit'];
 
 const MODIFIER_LABELS = {
-  lucky: 'Lucky Stone (per stack)',
+  lucky: 'Lucky Stone',
   avatar: 'Avatar',
   premium: 'Premium',
   jobsuit: 'Job Suit'

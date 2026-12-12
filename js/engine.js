@@ -79,26 +79,25 @@ function rateConfigurationError() {
 
 /**
  * Chances for pushing an item from `level` to `level + 1`.
- * `ctx.lucky` is the number of lucky stacks on the item, `ctx.steady` whether it carries
+ * `ctx.lucky` enables a single bonus when the item has any lucky stacks, `ctx.steady` whether it carries
  * the steady attribute, plus the character buffs avatar / premium / jobsuit.
  * A Lucky Powder is always part of an attempt, so the base rates already include it.
  */
 function computeRates(level, ctx) {
   const chances = baseChances(State.config.rates[level]);
-  const weights = {
-    lucky: clamp(Math.trunc(Number(ctx.lucky) || 0), 0, MAX_LUCKY),
-    avatar: ctx.avatar ? 1 : 0,
-    premium: ctx.premium ? 1 : 0,
-    jobsuit: ctx.jobsuit ? 1 : 0
+  const active = {
+    lucky: Number(ctx.lucky) > 0,
+    avatar: !!ctx.avatar,
+    premium: !!ctx.premium,
+    jobsuit: !!ctx.jobsuit
   };
 
   for (const key of MODIFIER_KEYS) {
-    const weight = weights[key];
-    if (!weight) continue;
+    if (!active[key]) continue;
     const mod = State.config.modifiers[key];
     for (const field of ['success', 'destroy', 'degrade']) {
       const delta = rateNumber(mod[field]);
-      chances[field] = sumRates(chances[field], ...Array(weight).fill(delta));
+      chances[field] = sumRates(chances[field], delta);
     }
   }
 
@@ -122,13 +121,13 @@ function computeChances(level, ctx) {
 
 function calculatedRatesError() {
   // Validate every supported combination, independent of table filters and active buffs.
-  for (let lucky = 0; lucky <= MAX_LUCKY; lucky++) {
+  for (const lucky of [false, true]) {
     for (let buffs = 0; buffs < 8; buffs++) {
       const ctx = { lucky, avatar: !!(buffs & 1), premium: !!(buffs & 2), jobsuit: !!(buffs & 4) };
       for (let level = 0; level < State.config.rates.length; level++) {
         const error = modifiedRatesError(level, computeChances(level, ctx));
         if (!error) continue;
-        const label = [`Lucky x${lucky}`, ...BUFFS.filter(buff => ctx[buff.key]).map(buff => buff.label)].join(', ');
+        const label = [`Lucky ${lucky ? 'on' : 'off'}`, ...BUFFS.filter(buff => ctx[buff.key]).map(buff => buff.label)].join(', ');
         return `${error} Combination: ${label}. Fix the highlighted fields in Enhancement Rates; all calculated combinations must be valid.`;
       }
     }

@@ -15,7 +15,8 @@ Open `index.html` in a browser. No build step, no server required. The whole sta
    and the item gains a lucky stack (up to 6) or the steady attribute.
 3. Click an Elixir plus a Lucky Powder and press **Enhance** to make an enhancement attempt.
    Both are consumed together; an attempt is not possible without the powder.
-4. Lucky stacks are spent by the attempt. The steady attribute stays on the item until a failure
+4. One lucky stack is spent per attempt. Any positive stack count enables the same single Lucky
+   bonus; extra stacks extend its duration, not its strength. The steady attribute stays on the item until a failure
    would have reduced its durability — then the attribute is burned instead.
 
 Character buffs (Avatar, Premium, Job Suit) live on the **Character** tab and apply to every
@@ -32,7 +33,7 @@ shows a tooltip with the item stats. Page counts can be changed on the Settings 
 
 The **Enhancement Rates** tab holds a configurable table for +1 … +22 (success, vanish,
 reset, and durability reduced), the modifier table
-(lucky stone per stack, avatar, premium, job suit) and a cumulative calculated probability table
+(lucky stone on/off, avatar, premium, job suit) and a cumulative calculated probability table
 with per-section filters.
 
 Base rates accept decimals from 0 to 100. Reset is `100 - success - vanish` and must be
@@ -47,7 +48,7 @@ after applying all modifiers; Reset is then derived from those capped rates. Cap
 cells are subtly highlighted with the original value and adjustment on hover.
 The same calculated rates are used during enhancement.
 
-All combinations of 0-6 lucky stacks and character buffs must produce valid probabilities,
+All combinations of Lucky on/off and character buffs must produce valid probabilities,
 including inactive combinations and sections hidden by table filters. Any remaining error
 blocks manual and automatic enhancement and stone application without consuming materials.
 Calculated cells retain their values and highlight errors with explanations on hover;

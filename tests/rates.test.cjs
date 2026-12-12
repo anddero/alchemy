@@ -84,11 +84,11 @@ test('success and vanish caps are applied after all modifiers and used by enhanc
   const ctx = { lucky: 6, avatar: true, premium: true, jobsuit: true };
   for (let level = 0; level < 5; level++) {
     const { chances, capped } = computeRates(level, ctx);
-    assert.equal(chances.success, 100);
+    assert.equal(chances.success, level < 4 ? 100 : 89);
     assert.equal(chances.destroy, 0);
-    assert.equal(chances.fail, 0);
-    assert.equal(capped.success, level < 4 ? 139 : 109);
-    assert.equal(capped.destroy, -39);
+    assert.equal(chances.fail, level < 4 ? 0 : 11);
+    assert.equal(capped.success, level < 4 ? 119 : undefined);
+    assert.equal(capped.destroy, -19);
   }
   State.config.rates.fill(row(95, 2));
   State.config.modifiers.lucky = row(10, -10);
@@ -110,8 +110,32 @@ test('success and vanish caps are applied after all modifiers and used by enhanc
   assert.equal(gear.level, 1);
 });
 
-test('inactive and six-stack combinations block manual, auto, and stone actions without consuming materials', () => {
-  for (const [modifier, delta, label] of [['avatar', -1, /Avatar/], ['lucky', 20, /Lucky x6/]]) {
+test('one to six lucky stacks give the same bonus and each attempt consumes just one stack', () => {
+  const { State, computeRates, performAttempt, rateConfigurationError } = game();
+  State.config.rates.fill(row(70, 20));
+  State.config.modifiers.lucky.degrade = 20;
+  assert.equal(rateConfigurationError(), '');
+  const withoutLucky = computeRates(0, { lucky: 0 });
+  const withLucky = computeRates(0, { lucky: 1 });
+  assert.equal(withoutLucky.chances.success, 70);
+  assert.equal(withoutLucky.chances.destroy, 20);
+  assert.equal(withoutLucky.chances.degrade, 0);
+  assert.equal(withLucky.chances.success, 74);
+  assert.equal(withLucky.chances.destroy, 16);
+  assert.equal(withLucky.chances.degrade, 20);
+  const gear = State.inventory.slots.find(slot => slot?.type === 'item');
+  for (let stacks = 1; stacks <= 6; stacks++) {
+    assert.deepEqual(computeRates(0, { lucky: stacks }), withLucky);
+    gear.level = 0;
+    gear.lucky = stacks;
+    const result = performAttempt(State.inventory, gear, State.character);
+    assert.deepEqual(result.chances, withLucky.chances);
+    assert.equal(gear.lucky, stacks - 1);
+  }
+});
+
+test('inactive combinations block manual, auto, and stone actions without consuming materials', () => {
+  for (const [modifier, delta, label] of [['avatar', -1, /Avatar/], ['lucky', -1, /Lucky on/]]) {
     const elements = { 'alchemy-result': {} };
     const {
       State, Auto, rateConfigurationError, performAttempt, startAuto, autoResolve,
@@ -147,7 +171,7 @@ test('inactive and six-stack combinations block manual, auto, and stone actions 
 test('calculated table shows capped values, per-cell errors, and errors hidden by filters or steady', () => {
   const elements = {
     'calc-table': {}, 'calc-filters': { children: [1] }, 'calc-rate-error': {},
-    'calc-lucky-stacks': { value: '1' }, 'calc-steady': { checked: false }
+    'calc-steady': { checked: false }
   };
   for (let i = 0; i < 5; i++) elements[`calc-col-${i}`] = { checked: true };
   const { State, renderCalcTable } = game(elements);

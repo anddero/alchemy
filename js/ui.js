@@ -582,19 +582,17 @@ function renderCalcTable() {
   const configurationError = rateConfigurationError();
   $('calc-rate-error').textContent = configurationError;
 
-  const stacks = clamp(parseInt($('calc-lucky-stacks').value, 10) || 1, 1, MAX_LUCKY);
   const steady = $('calc-steady').checked;
   const hideDegrade = steady && !configurationError;
 
   const ctx = { lucky: 0, steady: 0, avatar: false, premium: false, jobsuit: false };
   const combos = [];
   CALC_STEPS.forEach((step, i) => {
-    if (step.key === 'lucky') ctx.lucky = stacks;
-    else if (step.key) ctx[step.key] = true;
+    if (step.key) ctx[step.key] = true;
     const toggle = $('calc-col-' + i);
     if (!toggle || toggle.checked) {
       combos.push({
-        label: step.key === 'lucky' ? `Lucky Stone x${stacks}` : step.label,
+        label: step.label,
         ctx: Object.assign({}, ctx)
       });
     }
@@ -910,7 +908,6 @@ function initEvents() {
   });
 
   $('calc-steady').addEventListener('change', renderCalcTable);
-  $('calc-lucky-stacks').addEventListener('change', renderCalcTable);
 
   $('btn-auto-start').addEventListener('click', startAuto);
   $('btn-auto-stop').addEventListener('click', () => stopAuto('Stopped manually.', 'warn'));

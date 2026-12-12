@@ -206,8 +206,9 @@
     <div class="card">
       <h2>Modifiers (with / without)</h2>
       <p class="hint">
-        Added to the base chances of the level. The lucky stone values are applied once per lucky stack
-        on the item (up to 6). An attempt is blocked if its active modifiers produce invalid rates.
+        Added to the base chances of the level. The lucky stone bonus applies once whenever the item
+        has at least one lucky stack, regardless of the number of stacks (up to 6).
+        One lucky stack is consumed per attempt.
       </p>
       <div class="table-wrap">
         <table class="rates" id="modifiers-table"></table>
@@ -224,13 +225,12 @@
         sections to its left. Suc = success, Fail = back to +0, Des = destruction, Red = durability reduced.
         Success above 100% is capped at 100%; Vanish below 0% is capped at 0%. Highlighted capped cells
         explain the adjustment on hover. These are the rates used during enhancement.
-        All modifier combinations (0-6 lucky stacks and any character buffs) must be valid before
+        All modifier combinations (Lucky on/off and any character buffs) must be valid before
         enhancement or stone application is possible, even if hidden by filters or not currently active.
       </p>
       <p id="calc-rate-error" class="hint rate-error" role="alert"></p>
       <div class="row gap wrap" id="calc-filters"></div>
       <div class="row gap wrap">
-        <label>Lucky stacks <input type="number" id="calc-lucky-stacks" min="1" max="6" value="1" /></label>
         <label class="check"><input type="checkbox" id="calc-steady" /> Item has a steady stack (no durability loss)</label>
       </div>
       <div class="table-wrap">
