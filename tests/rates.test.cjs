@@ -10,7 +10,7 @@ function game() {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', `${file}.js`), 'utf8'), context);
   }
   return vm.runInContext(`newGame(); ({
-    State, Auto, baseChances, rateErrors, computeChances, performAttempt, startAuto, autoResolve, countType
+    State, Auto, baseChances, rateErrors, rateConfigurationError, computeChances, performAttempt, startAuto, autoResolve, countType
   })`, context);
 }
 
@@ -38,15 +38,21 @@ test('only the later level and the fields responsible for broken progression are
   for (const [current, keys] of [
     [row(70.1, 10.1, 5), []],
     [row(70, 10.2, 5), []],
-    [row(71, 9, 4), ['success', 'destroy', 'degrade']],
-    [row(70, 11, 5), ['destroy', 'fail']]
+    [row(70.1, 11, 5), []],
+    [row(70, 11, 5), []],
+    [row(71, 9, 4), ['success', 'destroy', 'degrade', 'fail']]
   ]) {
     assert.deepEqual(Object.keys(rateErrors(baseChances(current), previous)).sort(), keys.sort());
   }
+  // Check the combined-rate rule independently of the success progression rule.
+  const errors = rateErrors({ ...previous, fail: 19 }, previous);
+  assert.match(errors.fail, /Reset plus Vanish/);
 });
 
 test('invalid rates anywhere block manual, auto start, and an in-flight auto attempt without consuming items', () => {
-  const { State, Auto, performAttempt, startAuto, autoResolve, countType } = game();
+  const { State, Auto, rateConfigurationError, performAttempt, startAuto, autoResolve, countType } = game();
+  assert.equal(rateConfigurationError(), '');
+  State.config.rates[5].success = 71;
   const index = State.inventory.slots.findIndex(slot => slot?.type === 'item');
   State.alchemy.itemIndex = index;
   const gear = State.inventory.slots[index];

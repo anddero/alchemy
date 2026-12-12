@@ -47,11 +47,9 @@ function rateErrors(chances, previous) {
       errors.fail = message;
       errors.success ||= message;
       errors.destroy ||= message;
-    } else if (previous && inRange(previous.fail) && chances.fail < previous.fail) {
-      errors.fail = 'Reset cannot be lower than at the previous level.';
-      for (const key of ['success', 'destroy']) {
-        if (chances[key] > previous[key]) errors[key] ||= errors.fail;
-      }
+    } else if (previous && inRange(previous.fail) && inRange(previous.destroy) &&
+        sumRates(chances.fail, chances.destroy) < sumRates(previous.fail, previous.destroy)) {
+      errors.fail = 'Reset plus Vanish cannot be lower than at the previous level.';
     }
   } else if (!inRange(chances.fail)) {
     errors.fail = 'A valid Reset requires Success and Vanish to be numbers from 0 to 100.';
