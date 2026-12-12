@@ -14,7 +14,8 @@ function game(elements = {}) {
   }
   return vm.runInContext(`newGame(); ({
     State, Auto, baseChances, rateErrors, rateConfigurationError, computeRates, computeChances,
-    performAttempt, startAuto, autoResolve, countType, renderCalcTable, enhanceAvailability, applySelectedStone
+    performAttempt, startAuto, autoResolve, countType, renderCalcTable, validateRatesTable,
+    enhanceAvailability, applySelectedStone
   })`, context);
 }
 
@@ -207,4 +208,65 @@ test('calculated table shows capped values, per-cell errors, and errors hidden b
   renderCalcTable();
   assert.doesNotMatch(elements['calc-table'].innerHTML, /aria-invalid="true"/);
   assert.match(elements['calc-rate-error'].textContent, /Avatar/);
+});
+
+test('low-level destruction warnings do not block enhancement or adjust the rates', () => {
+  const { State, rateConfigurationError, enhanceAvailability, performAttempt } = game();
+  State.config.rates.fill(row(70, 20));
+  const index = State.inventory.slots.findIndex(slot => slot?.type === 'item');
+  State.alchemy = { itemIndex: index, consumable: 'elixir', powder: true };
+  assert.equal(rateConfigurationError(), '');
+  assert.equal(enhanceAvailability(rateConfigurationError()).ok, true);
+  const result = performAttempt(State.inventory, State.inventory.slots[index], State.character);
+  assert.equal(result.error, undefined);
+  assert.equal(result.chances.destroy, 20);
+});
+
+test('both tables warn only on nonzero destruction at rows +1 through +5 and clear resolved warnings', () => {
+  const elements = {
+    'calc-table': {}, 'calc-filters': { children: [1] }, 'calc-rate-error': {},
+    'calc-steady': { checked: false }
+  };
+  for (let i = 0; i < 5; i++) elements[`calc-col-${i}`] = { checked: i === 0 };
+  const { State, renderCalcTable, validateRatesTable } = game(elements);
+  State.config.rates.fill(row(70, 20));
+  const rows = State.config.rates.map(() => {
+    const fields = ['success', 'destroy', 'fail', 'degrade'].map(key => ({
+      dataset: { rate: key }, classes: {}, attributes: {},
+      get classList() { return { toggle: (name, value) => { this.classes[name] = value; } }; },
+      setAttribute(name, value) { this.attributes[name] = value; },
+      setCustomValidity(message) { this.validityMessage = message; }
+    }));
+    return { fields, classList: { toggle() {} }, querySelectorAll: () => fields };
+  });
+  elements['rates-table'] = { tBodies: [{ rows }] };
+  validateRatesTable();
+  renderCalcTable();
+  for (const [level, tr] of rows.entries()) {
+    const vanish = tr.fields.find(field => field.dataset.rate === 'destroy');
+    assert.equal(vanish.classes['rate-warning'], level < 5);
+    assert.equal(vanish.attributes['aria-invalid'], 'false');
+    assert.equal(vanish.validityMessage, '');
+    if (level < 5) assert.match(vanish.title, /should be 0%/);
+  }
+  assert.equal((elements['calc-table'].innerHTML.match(/class="rate-warning"/g) || []).length, 5);
+  const sixthRow = elements['calc-table'].innerHTML.match(/<tr><td>\+6<\/td>(.*?)<\/tr>/)[1];
+  assert.doesNotMatch(sixthRow, /rate-warning/);
+  assert.doesNotMatch(elements['calc-table'].innerHTML, /aria-invalid="true"/);
+  assert.equal(elements['calc-rate-error'].textContent, '');
+
+  State.config.rates.fill(row(70, 0));
+  validateRatesTable();
+  renderCalcTable();
+  assert.doesNotMatch(elements['calc-table'].innerHTML, /rate-warning/);
+  const vanish = rows[0].fields.find(field => field.dataset.rate === 'destroy');
+  assert.equal(vanish.classes['rate-warning'], false);
+  assert.equal(vanish.title, '');
+
+  State.config.modifiers.lucky.destroy = 1;
+  elements['calc-col-0'].checked = false;
+  elements['calc-col-1'].checked = true;
+  renderCalcTable();
+  assert.equal((elements['calc-table'].innerHTML.match(/class="rate-warning"/g) || []).length, 5);
+  assert.equal(elements['calc-rate-error'].textContent, '');
 });

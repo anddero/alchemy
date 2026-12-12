@@ -452,12 +452,14 @@ function validateRatesTable() {
   State.config.rates.forEach((row, i) => {
     const chances = baseChances(row);
     const errors = rateErrors(chances, previous);
+    const warnings = rateWarnings(i, chances);
     const tr = rows[i];
     tr.classList.toggle('invalid-rates', Object.keys(errors).length > 0);
     for (const el of tr.querySelectorAll('[data-rate]')) {
       const key = el.dataset.rate;
       const message = errors[key] || '';
-      el.title = message;
+      el.title = message || warnings[key] || '';
+      el.classList.toggle('rate-warning', !message && !!warnings[key]);
       el.setAttribute('aria-invalid', String(!!message));
       if (key === 'fail') el.textContent = formatRate(chances.fail);
       else el.setCustomValidity(message);
@@ -614,6 +616,7 @@ function renderCalcTable() {
     const cells = combos.map(combo => {
       const { chances: c, capped } = computeRates(level, combo.ctx);
       const errors = rateErrors(c);
+      const warnings = rateWarnings(level, c);
       const fields = ['success', 'fail', 'destroy', 'degrade'].filter(key =>
         key !== 'degrade' || !hideDegrade);
       const cells = fields.map(key => {
@@ -626,6 +629,9 @@ function renderCalcTable() {
         if (errors[key]) {
           classes.push('invalid-rates', 'rate-error');
           notes.push(errors[key]);
+        } else if (warnings[key]) {
+          classes.push('rate-warning');
+          notes.push(warnings[key]);
         }
         return `<td class="${classes.join(' ')}" aria-invalid="${!!errors[key]}" title="${notes.join(' ')}">${formatRate(c[key])}</td>`;
       }).join('');

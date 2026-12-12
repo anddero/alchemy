@@ -255,6 +255,8 @@ td.derived { color: var(--warn); font-variant-numeric: tabular-nums; }
 .rate-error, .derived[aria-invalid="true"] { color: var(--bad); }
 .rate-capped { text-decoration: underline dotted var(--accent); }
 .rate-capped:not(.invalid-rates) { background: rgba(240, 180, 41, .12); }
+.rate-warning { color: var(--warn); background: rgba(229, 155, 59, .12); }
+.rates input.rate-warning { border-color: var(--warn); }
 .rates input:invalid { border-color: var(--bad); outline: 1px solid var(--bad); }
 
 /* ---- stats / log ---- */

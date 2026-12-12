@@ -57,6 +57,14 @@ function rateErrors(chances, previous) {
   return errors;
 }
 
+function rateWarnings(level, chances) {
+  const warnings = {};
+  if (level < 5 && Number.isFinite(chances.destroy) && chances.destroy > 0 && chances.destroy <= 100) {
+    warnings.destroy = 'Warning: Vanish should be 0% for attempts from +0 through +4 (table rows +1 through +5). This does not block enhancement.';
+  }
+  return warnings;
+}
+
 function rateConfigurationError() {
   let previous;
   for (const [i, row] of State.config.rates.entries()) {

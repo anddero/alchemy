@@ -197,6 +197,8 @@
         does not decrease. Durability reduction is rolled only on a reset.
         These base rates assume an attempt with an elixir and a lucky powder.
         Red rows block enhancement. Hover over a marked field to see why; your entries are not adjusted.
+        Amber Vanish fields warn when destruction is above 0% for attempts from +0 through +4
+        (rows +1 through +5). These warnings do not block enhancement.
       </p>
       <div class="table-wrap">
         <table class="rates" id="rates-table"></table>
@@ -227,6 +229,8 @@
         explain the adjustment on hover. These are the rates used during enhancement.
         All modifier combinations (Lucky on/off and any character buffs) must be valid before
         enhancement or stone application is possible, even if hidden by filters or not currently active.
+        Amber destruction cells warn when the rate should be 0% at rows +1 through +5;
+        these warnings do not block enhancement or change the rates.
       </p>
       <p id="calc-rate-error" class="hint rate-error" role="alert"></p>
       <div class="row gap wrap" id="calc-filters"></div>
