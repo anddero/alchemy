@@ -89,6 +89,7 @@ function defaultConfig() {
 function defaultAutoConfig() {
   return {
     target: 14,
+    itemLimit: 0,
     luckyFrom: 9,
     luckyStacks: 1,
     steadyFrom: 5,

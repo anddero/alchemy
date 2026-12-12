@@ -82,6 +82,24 @@ function stopAuto(reason, kind) {
   autoUpdate();
 }
 
+function autoItemLimitReason() {
+  const limit = State.auto.itemLimit;
+  if (!Number.isSafeInteger(limit) || limit < 0) {
+    return 'Invalid item limit. Enter a nonnegative whole number (0 means unlimited).';
+  }
+  const completed = State.stats.itemsDestroyed + State.stats.itemsReachedTarget;
+  return limit > 0 && completed >= limit
+    ? `Item limit reached: ${formatNumber(completed)} / ${formatNumber(limit)} items vanished or reached the target.`
+    : '';
+}
+
+function stopAtAutoItemLimit() {
+  const reason = autoItemLimitReason();
+  if (!reason) return false;
+  stopAuto(reason, 'warn');
+  return true;
+}
+
 function startAuto() {
   if (Auto.running) return;
   const error = rateConfigurationError();
@@ -95,12 +113,14 @@ function startAuto() {
     autoLog('Invalid target level.', 'bad');
     return;
   }
+  if (stopAtAutoItemLimit()) return;
 
   clearAlchemyWindow();
   statsResume(State.stats);
   Auto.stopReason = '';  Auto.running = true;
   autoLog(`Session started. Target +${cfg.target}, lucky x${cfg.luckyStacks} from +${cfg.luckyFrom}, ` +
-    `steady x${cfg.steadyStacks} from +${cfg.steadyFrom}${cfg.refill ? ', auto-refill ON' : ''}`, 'good');
+    `steady x${cfg.steadyStacks} from +${cfg.steadyFrom}${cfg.refill ? ', auto-refill ON' : ''}` +
+    `${cfg.itemLimit ? `, item limit ${formatNumber(cfg.itemLimit)} (existing statistics included)` : ''}`, 'good');
   autoUpdate();
   autoTick();
 }
@@ -166,7 +186,7 @@ function ensureMaterial(type) {
 
 /** Performs the single next action a player would do in the alchemy window. */
 function autoTick() {
-  if (!Auto.running) return;
+  if (!Auto.running || stopAtAutoItemLimit()) return;
   const error = rateConfigurationError();
   if (error) {
     stopAuto(error, 'bad');
@@ -224,7 +244,7 @@ function autoTick() {
 }
 
 function autoResolve(stone) {
-  if (!Auto.running) return;
+  if (!Auto.running || stopAtAutoItemLimit()) return;
 
   const item = selectedItem();
   if (!item) {
@@ -274,6 +294,7 @@ function autoResolve(stone) {
 
   State.alchemy.consumable = null;
   State.alchemy.powder = false;
+  if (stopAtAutoItemLimit()) return;
   saveState();
   scheduleNextAction();
 }

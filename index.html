@@ -140,9 +140,15 @@
       <h3 class="section-title">Target</h3>
       <div class="form-grid">
         <label>Target enhancement level <input type="number" id="auto-target" min="1" max="22" value="14" /></label>
+        <label>Limit to (items) <input type="number" id="auto-item-limit" min="0" max="1000000000" step="1" value="0" /></label>
         <label class="check"><input type="checkbox" id="auto-store" checked /> Store succeeded items when nothing is left to do</label>
       </div>
       <p class="hint">Without this the session stops as soon as every item has reached the target or vanished.</p>
+      <p class="hint">
+        Limit counts existing statistics: vanished items + items that reached the target.
+        Set 0 for unlimited, or reset stats to start counting afresh. With auto-refill off,
+        the session may run out of items or materials before the limit; with it on, refilling continues until the limit.
+      </p>
 
       <hr class="sep" />
       <h3 class="section-title">Lucky stones</h3>
@@ -162,7 +168,7 @@
       <hr class="sep" />
       <h3 class="section-title">Refilling</h3>
       <div class="form-grid">
-        <label class="check"><input type="checkbox" id="auto-refill" /> Auto-refill (never run out)</label>
+        <label class="check"><input type="checkbox" id="auto-refill" /> Auto-refill items and materials</label>
         <label>Refill stack size <input type="number" id="auto-refill-amount" min="1" max="1000000" value="100" /></label>
         <label>Refill item count <input type="number" id="auto-refill-items" min="1" max="200" value="10" /></label>
       </div>

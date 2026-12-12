@@ -706,6 +706,7 @@ function renderStats() {
 function bindAutoInputs() {
   const map = {
     'auto-target': ['target', 'int'],
+    'auto-item-limit': ['itemLimit', 'int'],
     'auto-lucky-from': ['luckyFrom', 'int'],
     'auto-lucky-stacks': ['luckyStacks', 'int'],
     'auto-steady-from': ['steadyFrom', 'int'],
@@ -733,18 +734,23 @@ function bindAutoInputs() {
         el.value = value;
       }
       saveState();
+      if (key === 'itemLimit') renderAutoStatus();
     });
   });
 }
 
 function renderAutoStatus() {
   const error = rateConfigurationError();
-  $('btn-auto-start').disabled = Auto.running || !!error;
+  const limitReason = autoItemLimitReason();
+  $('btn-auto-start').disabled = Auto.running || !!error || !!limitReason;
   $('btn-auto-stop').disabled = !Auto.running;
   const status = $('auto-status');
   if (error) {
     status.className = 'result bad';
     status.textContent = error;
+  } else if (limitReason) {
+    status.className = 'result warn';
+    status.textContent = limitReason;
   } else if (Auto.running) {
     const item = selectedItem();
     status.className = 'result good';
@@ -754,6 +760,9 @@ function renderAutoStatus() {
         `${item.steady ? ` (steady ${Number(item.steady)})` : ''}` +
         `${item.degraded ? ' (durability reduced)' : ''}.`
       : 'Running...';
+    if (State.auto.itemLimit) {
+      status.textContent += ` Completed items: ${formatNumber(State.stats.itemsDestroyed + State.stats.itemsReachedTarget)} / ${formatNumber(State.auto.itemLimit)}.`;
+    }
   } else {
     status.className = 'result warn';
     status.textContent = Auto.stopReason || 'Idle.';
@@ -841,6 +850,7 @@ function initEvents() {
     const item = alchemyItem();
     if (item) item.counted = false;
     renderStats();
+    renderAutoStatus();
     saveState();
   });
 
