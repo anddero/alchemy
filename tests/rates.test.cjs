@@ -20,6 +20,22 @@ function game(elements = {}) {
 
 const row = (success, destroy, degrade = 0) => ({ success, destroy, degrade });
 
+test('default base success and destruction rates match the 10,000-item simulation', () => {
+  const { State, rateConfigurationError, computeChances } = game();
+  const expected = [
+    [100, 0], [100, 0], [100, 0], [100, 0], [100, 0],
+    [79.8, 19.2], [72.9, 21.3], [67.6, 23.3], [63, 25.4],
+    [56.7, 27.4], [44.9, 34.4], [34.2, 38.4], [21.7, 43.1],
+    [8.6, 47.7], [8, 56], [6, 63], [3, 70], [1, 77],
+    [0, 84], [0, 91], [0, 98], [0, 99]
+  ];
+  assert.deepEqual(Array.from(State.config.rates, r => [r.success, r.destroy]), expected);
+  assert.equal(rateConfigurationError(), '');
+  const chances = computeChances(10, { lucky: 1, avatar: true, premium: true });
+  assert.equal(chances.success, 62.9);
+  assert.equal(chances.destroy, 16.4);
+});
+
 test('decimal reset has no 1% floor; zero is allowed only at exactly 100% success', () => {
   const { baseChances, rateErrors } = game();
   for (const [success, vanish, reset] of [[90, 9.95, 0.05], [99.99, 0.009, 0.001], [100, 0, 0]]) {
@@ -56,7 +72,7 @@ test('only the later level and the fields responsible for broken progression are
 test('invalid rates anywhere block manual, auto start, and an in-flight auto attempt without consuming items', () => {
   const { State, Auto, rateConfigurationError, performAttempt, startAuto, autoResolve, countType } = game();
   assert.equal(rateConfigurationError(), '');
-  State.config.rates[5].success = 71;
+  State.config.rates[5].success = 101;
   const index = State.inventory.slots.findIndex(slot => slot?.type === 'item');
   State.alchemy.itemIndex = index;
   const gear = State.inventory.slots[index];
@@ -84,10 +100,10 @@ test('success and vanish caps are applied after all modifiers and used by enhanc
   const ctx = { lucky: 6, avatar: true, premium: true, jobsuit: true };
   for (let level = 0; level < 5; level++) {
     const { chances, capped } = computeRates(level, ctx);
-    assert.equal(chances.success, level < 4 ? 100 : 89);
+    assert.equal(chances.success, 100);
     assert.equal(chances.destroy, 0);
-    assert.equal(chances.fail, level < 4 ? 0 : 11);
-    assert.equal(capped.success, level < 4 ? 119 : undefined);
+    assert.equal(chances.fail, 0);
+    assert.equal(capped.success, 119);
     assert.equal(capped.destroy, -19);
   }
   State.config.rates.fill(row(95, 2));

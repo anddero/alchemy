@@ -41,6 +41,11 @@ positive unless success is exactly 100%. Success may not rise between successive
 vanish and durability reduction may not fall. Reset may fall as long as the combined reset
 and vanish rate does not fall. Durability reduction is rolled only when the item resets to +0.
 
+Default base success and vanish rates use the 10,000-item simulation's configured rates;
+durability-reduction defaults are unchanged. Existing saved rates are preserved. Use
+**Reset to defaults** on the Enhancement Rates tab to load the new rates; this also resets
+modifiers to their defaults.
+
 Invalid rows and fields are highlighted, not corrected. Until all base rows are valid,
 manual and automatic enhancement attempts are blocked without consuming materials.
 Calculated rates explicitly cap Success above 100% at 100% and Vanish below 0% at 0%,

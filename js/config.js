@@ -42,24 +42,6 @@ function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
-function defaultSuccess(level) {
-  if (level <= 4) return 100;
-  if (level <= 8) return 70;
-  if (level <= 12) return 30;
-  if (level <= 16) return 15;
-  if (level <= 18) return 7;
-  return 3;
-}
-
-function defaultDestroy(level) {
-  if (level <= 5) return 0;
-  if (level <= 8) return 20;
-  if (level <= 12) return 40;
-  if (level <= 16) return 60;
-  if (level <= 18) return 75;
-  return 90;
-}
-
 function defaultDegrade(level) {
   if (level <= 5) return 0;
   if (level <= 8) return 10;
@@ -71,15 +53,18 @@ function defaultDegrade(level) {
 
 /** Base chances per level, assuming an attempt with an elixir and a lucky powder. */
 function defaultRates() {
-  const rates = [];
-  for (let level = 1; level <= MAX_LEVEL; level++) {
-    rates.push({
-      success: defaultSuccess(level),
-      destroy: defaultDestroy(level),
-      degrade: defaultDegrade(level)
-    });
-  }
-  return rates;
+  const rates = [
+    [100, 0], [100, 0], [100, 0], [100, 0], [100, 0],
+    [79.8, 19.2], [72.9, 21.3], [67.6, 23.3], [63, 25.4],
+    [56.7, 27.4], [44.9, 34.4], [34.2, 38.4], [21.7, 43.1],
+    [8.6, 47.7], [8, 56], [6, 63], [3, 70], [1, 77],
+    [0, 84], [0, 91], [0, 98], [0, 99]
+  ];
+  return rates.map(([success, destroy], i) => ({
+    success,
+    destroy,
+    degrade: defaultDegrade(i + 1)
+  }));
 }
 
 function defaultModifiers() {
