@@ -191,10 +191,11 @@
     <div class="card">
       <h2>Base enhancement chances</h2>
       <p class="hint">
-        Success + Vanish + Reset always add up to 100% &mdash; Reset is derived from the values you enter.
-        The vanish chance is capped so the reset chance stays at or above 1% unless success is 99% or higher.
-        "Durability reduced" is rolled only when the item resets to +0.
+        Enter percentages from 0 to 100. Reset is 100 minus Success and Vanish, and must be positive
+        unless Success is exactly 100%. From one level to the next, Success cannot increase;
+        Vanish, Reset, and Durability reduced cannot decrease. Durability reduction is rolled only on a reset.
         These base rates assume an attempt with an elixir and a lucky powder.
+        Red rows block enhancement. Hover over a marked field to see why; your entries are not adjusted.
       </p>
       <div class="table-wrap">
         <table class="rates" id="rates-table"></table>
@@ -205,7 +206,7 @@
       <h2>Modifiers (with / without)</h2>
       <p class="hint">
         Added to the base chances of the level. The lucky stone values are applied once per lucky stack
-        on the item (up to 6). Success and destruction are independent knobs.
+        on the item (up to 6). An attempt is blocked if its active modifiers produce invalid rates.
       </p>
       <div class="table-wrap">
         <table class="rates" id="modifiers-table"></table>

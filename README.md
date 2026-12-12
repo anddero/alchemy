@@ -35,9 +35,16 @@ reset, and durability reduced), the modifier table
 (lucky stone per stack, avatar, premium, job suit) and a cumulative calculated probability table
 with per-section filters.
 
-Reset is derived so success, vanish, and reset add up to 100%. The vanish chance is capped
-to leave at least 1% for reset unless success is 99% or higher. Durability reduction is rolled
-only when the item resets to +0.
+Base rates accept decimals from 0 to 100. Reset is `100 - success - vanish` and must be
+positive unless success is exactly 100%. Success may not rise between successive levels;
+vanish, reset, and durability reduction may not fall. Durability reduction is rolled only
+when the item resets to +0.
+
+Invalid rows and fields are highlighted, not corrected. Until all base rows are valid,
+manual and automatic enhancement attempts are blocked without consuming materials.
+The original defaults are retained; they have decreasing reset rates that must be edited
+before enhancing. Active modifiers that produce invalid probabilities also block that
+attempt instead of silently capping its chances.
 
 ## Auto alchemy
 

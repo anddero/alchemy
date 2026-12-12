@@ -243,7 +243,7 @@ function renderAlchemySlot(id, slot, placeholder) {
   fillSlotElement(el, slot);
 }
 
-function enhanceAvailability() {
+function enhanceAvailability(rateError) {
   const item = alchemyItem();
   const a = State.alchemy;
   if (!item || manualBusy || Auto.running) return { ok: false };
@@ -262,6 +262,7 @@ function enhanceAvailability() {
   }
 
   if (a.consumable === 'elixir') {
+    if (rateError) return { ok: false, reason: rateError };
     if (item.level >= MAX_LEVEL) return { ok: false, reason: 'Maximum enhancement level reached.' };
     if (!a.powder) return { ok: false, reason: 'A lucky powder is required.' };
     if (missingAttemptMaterials(State.inventory).length) return { ok: false, reason: 'Missing elixir or powder.' };
@@ -269,6 +270,10 @@ function enhanceAvailability() {
   }
 
   return { ok: false };
+}
+
+function formatRate(rate) {
+  return Number.isFinite(rate) ? String(rate) : '-';
 }
 
 function renderAlchemy() {
@@ -292,13 +297,16 @@ function renderAlchemy() {
     `<img src="${buff.icon}" alt="${buff.label}" /> ${buff.label}</span>`).join('');
 
   const preview = $('chance-preview');
-  if (item && item.level < MAX_LEVEL) {
-    const c = computeChances(item.level, itemContext(item, State.character));
+  const { error: rateError, chances: c } = attemptRates(item, State.character);
+  preview.classList.toggle('rate-error', !!rateError);
+  if (rateError) {
+    preview.textContent = rateError;
+  } else if (c) {
     preview.innerHTML =
-      `<span class="c-success">Success <b>${c.success.toFixed(1)}%</b></span>` +
-      `<span class="c-fail">Failure (back to +0) <b>${c.fail.toFixed(1)}%</b></span>` +
-      `<span class="c-destroy">Destruction <b>${c.destroy.toFixed(1)}%</b></span>` +
-      `<span class="c-degrade">Durability reduced on failure <b>${c.degrade.toFixed(1)}%</b></span>` +
+      `<span class="c-success">Success <b>${formatRate(c.success)}%</b></span>` +
+      `<span class="c-fail">Failure (back to +0) <b>${formatRate(c.fail)}%</b></span>` +
+      `<span class="c-destroy">Destruction <b>${formatRate(c.destroy)}%</b></span>` +
+      `<span class="c-degrade">Durability reduced on failure <b>${formatRate(item.steady ? 0 : c.degrade)}%</b></span>` +
       `<span class="muted">attempting +${item.level + 1}</span>`;
   } else if (item) {
     preview.innerHTML = '<span class="muted">Maximum enhancement level reached.</span>';
@@ -306,15 +314,15 @@ function renderAlchemy() {
     preview.innerHTML = '<span class="muted">Select an item in the inventory to see the chances.</span>';
   }
 
-  $('btn-enhance').disabled = !enhanceAvailability().ok;
+  $('btn-enhance').disabled = !enhanceAvailability(rateError).ok;
 }
 
 function finishAttempt(item) {
   const out = $('alchemy-result');
   const result = performAttempt(State.inventory, item, State.character);
-  if (!result) {
+  if (!result || result.error) {
     out.className = 'result bad';
-    out.textContent = 'Missing materials.';
+    out.textContent = result?.error || 'Missing materials.';
     return;
   }
 
@@ -397,7 +405,7 @@ function runWithProgress(done) {
 }
 
 function enhance() {
-  const availability = enhanceAvailability();
+  const availability = enhanceAvailability(attemptRates(alchemyItem(), State.character).error);
   if (!availability.ok) return;
   const item = alchemyItem();
 
@@ -431,6 +439,26 @@ function renderCharacter() {
 
 /* ---------------- rates ---------------- */
 
+function validateRatesTable() {
+  const rows = $('rates-table').tBodies[0].rows;
+  let previous;
+  State.config.rates.forEach((row, i) => {
+    const chances = baseChances(row);
+    const errors = rateErrors(chances, previous);
+    const tr = rows[i];
+    tr.classList.toggle('invalid-rates', Object.keys(errors).length > 0);
+    for (const el of tr.querySelectorAll('[data-rate]')) {
+      const key = el.dataset.rate;
+      const message = errors[key] || '';
+      el.title = message;
+      el.setAttribute('aria-invalid', String(!!message));
+      if (key === 'fail') el.textContent = formatRate(chances.fail);
+      else el.setCustomValidity(message);
+    }
+    previous = chances;
+  });
+}
+
 function renderRatesTable() {
   const table = $('rates-table');
   table.innerHTML =
@@ -448,35 +476,35 @@ function renderRatesTable() {
       input.type = 'number';
       input.min = '0';
       input.max = '100';
-      input.step = '0.1';
-      input.value = row[key];
-      input.addEventListener('change', () => {
-        const value = clamp(parseFloat(input.value) || 0, 0, 100);
-        row[key] = value;
-        input.value = value;
-        renderRatesTable();
+      input.required = true;
+      input.step = 'any';
+      input.dataset.rate = key;
+      input.setAttribute('aria-label', `+${i + 1} ${RATE_LABELS[key]} %`);
+      input.value = row[key] ?? '';
+      input.addEventListener('input', () => {
+        row[key] = input.value === '' ? '' : input.valueAsNumber;
+        validateRatesTable();
         renderCalcTable();
         renderAlchemy();
+        renderAutoStatus();
         saveState();
       });
       td.appendChild(input);
       return td;
     };
 
-    const effective = computeChances(i, { lucky: 0, steady: 0 });
     tr.appendChild(makeCell('success'));
     tr.appendChild(makeCell('destroy'));
     const resetCell = document.createElement('td');
     resetCell.className = 'derived';
-    resetCell.textContent = effective.fail.toFixed(1);
-    resetCell.title = `Effective: ${effective.success.toFixed(1)}% success, ` +
-      `${effective.destroy.toFixed(1)}% vanish, ${effective.fail.toFixed(1)}% reset`;
+    resetCell.dataset.rate = 'fail';
     tr.appendChild(resetCell);
     tr.appendChild(makeCell('degrade'));
     body.appendChild(tr);
   });
 
   table.appendChild(body);
+  validateRatesTable();
 }
 
 function renderModifiersTable() {
@@ -496,13 +524,14 @@ function renderModifiersTable() {
       input.type = 'number';
       input.min = '-100';
       input.max = '100';
-      input.step = '0.1';
+      input.step = 'any';
+      input.required = true;
       input.value = mod[field];
-      input.addEventListener('change', () => {
-        mod[field] = clamp(parseFloat(input.value) || 0, -100, 100);
-        input.value = mod[field];
+      input.addEventListener('input', () => {
+        mod[field] = input.value === '' ? '' : input.valueAsNumber;
         renderCalcTable();
         renderAlchemy();
+        renderAutoStatus();
         saveState();
       });
       td.appendChild(input);
@@ -547,7 +576,7 @@ function renderCalcTable() {
   const stacks = clamp(parseInt($('calc-lucky-stacks').value, 10) || 1, 1, MAX_LUCKY);
   const steady = $('calc-steady').checked;
 
-  const ctx = { lucky: 0, steady: steady ? 1 : 0, avatar: false, premium: false, jobsuit: false };
+  const ctx = { lucky: 0, steady: 0, avatar: false, premium: false, jobsuit: false };
   const combos = [];
   CALC_STEPS.forEach((step, i) => {
     if (step.key === 'lucky') ctx.lucky = stacks;
@@ -576,8 +605,10 @@ function renderCalcTable() {
   const rows = State.config.rates.map((row, level) => {
     const cells = combos.map(combo => {
       const c = computeChances(level, combo.ctx);
-      return `<td>${c.success.toFixed(1)}</td><td class="derived">${c.fail.toFixed(1)}</td>` +
-        `<td>${c.destroy.toFixed(1)}</td>` + (steady ? '' : `<td>${c.degrade.toFixed(1)}</td>`);
+      const error = modifiedRatesError(level, c);
+      if (error) return `<td colspan="${steady ? 3 : 4}" class="rate-error" title="${error}">Invalid rates</td>`;
+      return `<td>${formatRate(c.success)}</td><td class="derived">${formatRate(c.fail)}</td>` +
+        `<td>${formatRate(c.destroy)}</td>` + (steady ? '' : `<td>${formatRate(c.degrade)}</td>`);
     }).join('');
     return `<tr><td>+${level + 1}</td>${cells}</tr>`;
   }).join('');
@@ -679,10 +710,14 @@ function bindAutoInputs() {
 }
 
 function renderAutoStatus() {
-  $('btn-auto-start').disabled = Auto.running;
+  const error = rateConfigurationError();
+  $('btn-auto-start').disabled = Auto.running || !!error;
   $('btn-auto-stop').disabled = !Auto.running;
   const status = $('auto-status');
-  if (Auto.running) {
+  if (error) {
+    status.className = 'result bad';
+    status.textContent = error;
+  } else if (Auto.running) {
     const item = selectedItem();
     status.className = 'result good';
     status.textContent = item
@@ -847,6 +882,7 @@ function initEvents() {
     renderModifiersTable();
     renderCalcTable();
     renderAlchemy();
+    renderAutoStatus();
     saveState();
   });
 

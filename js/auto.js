@@ -84,6 +84,12 @@ function stopAuto(reason, kind) {
 
 function startAuto() {
   if (Auto.running) return;
+  const error = rateConfigurationError();
+  if (error) {
+    autoLog(error, 'bad');
+    autoUpdate();
+    return;
+  }
   const cfg = State.auto;
   if (cfg.target < 1 || cfg.target > MAX_LEVEL) {
     autoLog('Invalid target level.', 'bad');
@@ -161,6 +167,11 @@ function ensureMaterial(type) {
 /** Performs the single next action a player would do in the alchemy window. */
 function autoTick() {
   if (!Auto.running) return;
+  const error = rateConfigurationError();
+  if (error) {
+    stopAuto(error, 'bad');
+    return;
+  }
 
   const target = State.auto.target;
   const item = selectedItem();
@@ -222,6 +233,11 @@ function autoResolve(stone) {
   }
 
   if (stone) {
+    const error = rateConfigurationError();
+    if (error) {
+      stopAuto(error, 'bad');
+      return;
+    }
     if (applyStone(State.inventory, item, stone)) {
       recordStoneUse(State.stats, stone);
       autoLog(`+${item.level}: ${ITEM_TYPES[stone].label} applied ` +
@@ -229,8 +245,8 @@ function autoResolve(stone) {
     }
   } else {
     const result = performAttempt(State.inventory, item, State.character);
-    if (!result) {
-      stopAuto('Attempt could not be performed.', 'bad');
+    if (!result || result.error) {
+      stopAuto(result?.error || 'Attempt could not be performed.', 'bad');
       return;
     }
 

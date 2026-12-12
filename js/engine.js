@@ -1,5 +1,84 @@
 /* Chance calculation, stone application and single enhancement attempts. */
 
+const RATE_LABELS = { success: 'Success', destroy: 'Vanish', fail: 'Reset', degrade: 'Durability reduced' };
+
+function rateNumber(value) {
+  return typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')
+    ? Number(value) : NaN;
+}
+
+// Sum the entered decimals before converting back to a number, so equal totals compare
+// equally (and a tiny positive reset chance is not rounded away by subtracting near 100).
+function sumRates(...values) {
+  if (!values.every(Number.isFinite)) return NaN;
+  if (values.every(Number.isSafeInteger)) return values.reduce((a, b) => a + b, 0);
+  const terms = values.map(value => {
+    const [digits, exponent = 0] = String(value).split('e');
+    const [whole, fraction = ''] = digits.split('.');
+    return { units: BigInt(whole + fraction), power: Number(exponent) - fraction.length };
+  });
+  const power = Math.min(...terms.map(term => term.power));
+  const units = terms.reduce((sum, term) => sum + term.units * 10n ** BigInt(term.power - power), 0n);
+  return Number(`${units}e${power}`);
+}
+
+function baseChances(row) {
+  const success = rateNumber(row.success);
+  const destroy = rateNumber(row.destroy);
+  return { success, destroy, fail: sumRates(100, -success, -destroy), degrade: rateNumber(row.degrade) };
+}
+
+function rateErrors(chances, previous) {
+  const errors = {};
+  const inRange = value => Number.isFinite(value) && value >= 0 && value <= 100;
+  for (const key of ['success', 'destroy', 'degrade']) {
+    const value = chances[key];
+    if (!inRange(value)) {
+      errors[key] = `${RATE_LABELS[key]} must be a number from 0 to 100.`;
+    } else if (previous && inRange(previous[key]) &&
+        (key === 'success' ? value > previous[key] : value < previous[key])) {
+      errors[key] = `${RATE_LABELS[key]} cannot be ${key === 'success' ? 'higher' : 'lower'} than at the previous level.`;
+    }
+  }
+  if (inRange(chances.success) && inRange(chances.destroy)) {
+    if (chances.fail < 0 || (chances.fail === 0 && chances.success !== 100)) {
+      const message = chances.fail < 0 ? 'Success plus Vanish cannot exceed 100%.'
+        : 'Reset must be positive unless Success is exactly 100%.';
+      errors.fail = message;
+      errors.success ||= message;
+      errors.destroy ||= message;
+    } else if (previous && inRange(previous.fail) && chances.fail < previous.fail) {
+      errors.fail = 'Reset cannot be lower than at the previous level.';
+      for (const key of ['success', 'destroy']) {
+        if (chances[key] > previous[key]) errors[key] ||= errors.fail;
+      }
+    }
+  } else if (!inRange(chances.fail)) {
+    errors.fail = 'A valid Reset requires Success and Vanish to be numbers from 0 to 100.';
+  }
+  return errors;
+}
+
+function rateConfigurationError() {
+  let previous;
+  for (const [i, row] of State.config.rates.entries()) {
+    const chances = baseChances(row);
+    if (Object.keys(rateErrors(chances, previous)).length) {
+      return `Invalid base rates at +${i + 1}. Fix the highlighted fields in Enhancement Rates.`;
+    }
+    previous = chances;
+  }
+  for (const key of MODIFIER_KEYS) {
+    for (const field of ['success', 'destroy', 'degrade']) {
+      const delta = rateNumber(State.config.modifiers[key][field]);
+      if (!Number.isFinite(delta) || delta < -100 || delta > 100) {
+        return `${MODIFIER_LABELS[key]}: the ${RATE_LABELS[field]} modifier must be a number from -100 to 100.`;
+      }
+    }
+  }
+  return '';
+}
+
 /**
  * Chances for pushing an item from `level` to `level + 1`.
  * `ctx.lucky` is the number of lucky stacks on the item, `ctx.steady` whether it carries
@@ -7,17 +86,9 @@
  * A Lucky Powder is always part of an attempt, so the base rates already include it.
  */
 function computeChances(level, ctx) {
-  const row = State.config.rates[level];
-  if (!row) return { success: 0, fail: 0, destroy: 0, degrade: 0 };
-
-  const mods = State.config.modifiers;
-  let success = Number(row.success) || 0;
-  let destroy = Number(row.destroy) || 0;
-  let degrade = Number(row.degrade) || 0;
-
-  const stacks = clamp(Number(ctx.lucky) || 0, 0, MAX_LUCKY);
+  const chances = baseChances(State.config.rates[level]);
   const weights = {
-    lucky: stacks,
+    lucky: clamp(Math.trunc(Number(ctx.lucky) || 0), 0, MAX_LUCKY),
     avatar: ctx.avatar ? 1 : 0,
     premium: ctx.premium ? 1 : 0,
     jobsuit: ctx.jobsuit ? 1 : 0
@@ -26,22 +97,29 @@ function computeChances(level, ctx) {
   for (const key of MODIFIER_KEYS) {
     const weight = weights[key];
     if (!weight) continue;
-    const mod = mods[key] || {};
-    success += (Number(mod.success) || 0) * weight;
-    destroy += (Number(mod.destroy) || 0) * weight;
-    degrade += (Number(mod.degrade) || 0) * weight;
+    const mod = State.config.modifiers[key];
+    for (const field of ['success', 'destroy', 'degrade']) {
+      const delta = rateNumber(mod[field]);
+      chances[field] = sumRates(chances[field], ...Array(weight).fill(delta));
+    }
   }
 
-  destroy = clamp(destroy, 0, 100);
-  success = clamp(success, 0, 100);
-  destroy = Math.min(destroy, 100 - success);
-  // Failure stays possible unless the success chance is explicitly 99% or more.
-  if (success < MIN_FAILURE_EXEMPT_SUCCESS) {
-    destroy = Math.min(destroy, Math.max(0, 100 - MIN_FAILURE - success));
-  }
-  degrade = ctx.steady ? 0 : clamp(degrade, 0, 100);
+  chances.fail = sumRates(100, -chances.success, -chances.destroy);
+  if (ctx.steady) chances.degrade = 0;
+  return chances;
+}
 
-  return { success, fail: 100 - success - destroy, destroy, degrade };
+function modifiedRatesError(level, chances) {
+  const message = Object.values(rateErrors(chances))[0];
+  return message ? `Invalid modified rates at +${level + 1}: ${message} Check the active modifiers.` : '';
+}
+
+function attemptRates(item, character) {
+  const error = rateConfigurationError();
+  if (error || !item || item.level >= MAX_LEVEL) return { error };
+  // Steady absorbs durability loss after the roll, so the raw chance must still be valid.
+  const chances = computeChances(item.level, { ...itemContext(item, character), steady: 0 });
+  return { chances, error: modifiedRatesError(item.level, chances) };
 }
 
 /** Chance context for an item plus the currently active character buffs. */
@@ -87,19 +165,17 @@ function rollOutcome(chances) {
  * Consumes an elixir plus a lucky powder and resolves one attempt on `item`.
  * One lucky stack is spent per attempt; one steady stack is burned whenever a failure
  * would have reduced the durability.
- * Returns { outcome, degraded, absorbed, chances, consumed, level, luckyStacks } or null.
+ * Returns an outcome, { error } for invalid chances, or null if the attempt is unavailable.
  */
 function performAttempt(container, item, character) {
   if (item.level >= MAX_LEVEL) return null;
-  if (missingAttemptMaterials(container).length) return null;
-
-  removeItems(container, makeSpec('elixir'), 1);
-  removeItems(container, makeSpec('powder'), 1);
-
   const level = item.level;
   const luckyStacks = item.lucky || 0;
-  // The raw durability-reduced chance is rolled first; steady stacks absorb the result.
-  const chances = computeChances(level, Object.assign(itemContext(item, character), { steady: 0 }));
+  const { chances, error } = attemptRates(item, character);
+  if (error) return { error };
+  if (missingAttemptMaterials(container).length) return null;
+  removeItems(container, makeSpec('elixir'), 1);
+  removeItems(container, makeSpec('powder'), 1);
   const outcome = rollOutcome(chances);
   let degraded = false;
   let absorbed = false;

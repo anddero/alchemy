@@ -251,6 +251,9 @@ th { background: #222736; position: sticky; top: 0; color: var(--muted); font-we
 #calc-table td { font-variant-numeric: tabular-nums; }
 td input[type="number"] { width: 80px; }
 td.derived { color: var(--warn); font-variant-numeric: tabular-nums; }
+.invalid-rates, #modifiers-table tr:has(input:invalid) { background: #48232d; }
+.rate-error, .derived[aria-invalid="true"] { color: var(--bad); }
+.rates input:invalid { border-color: var(--bad); outline: 1px solid var(--bad); }
 
 /* ---- stats / log ---- */
 .section-title { margin: 14px 0 8px; color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }

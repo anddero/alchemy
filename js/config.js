@@ -6,8 +6,6 @@ const MAX_STEADY = 6;
 const MAX_LOG_LINES = 200;
 const STACK_MAX = 1000000;
 const SAVE_KEY = 'silkroad-alchemy-sim';
-const MIN_FAILURE = 1;
-const MIN_FAILURE_EXEMPT_SUCCESS = 99;
 
 const INVENTORY_COLS = 4;
 const INVENTORY_ROWS = 8;
