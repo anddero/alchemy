@@ -434,8 +434,8 @@ function renderCharacter() {
 function renderRatesTable() {
   const table = $('rates-table');
   table.innerHTML =
-    '<thead><tr><th>Level</th><th>Success %</th><th>Failure % (derived)</th>' +
-    '<th>Destruction %</th><th>Durability reduced % (on failure)</th></tr></thead>';
+    '<thead><tr><th>Level</th><th>Success %</th><th>Vanish %</th>' +
+    '<th>Reset % (derived)</th><th>Durability reduced %</th></tr></thead>';
   const body = document.createElement('tbody');
 
   State.config.rates.forEach((row, i) => {
@@ -465,13 +465,13 @@ function renderRatesTable() {
 
     const effective = computeChances(i, { lucky: 0, steady: 0 });
     tr.appendChild(makeCell('success'));
-    const failCell = document.createElement('td');
-    failCell.className = 'derived';
-    failCell.textContent = effective.fail.toFixed(1);
-    failCell.title = `Effective: ${effective.success.toFixed(1)}% success, ` +
-      `${effective.fail.toFixed(1)}% failure, ${effective.destroy.toFixed(1)}% destruction`;
-    tr.appendChild(failCell);
     tr.appendChild(makeCell('destroy'));
+    const resetCell = document.createElement('td');
+    resetCell.className = 'derived';
+    resetCell.textContent = effective.fail.toFixed(1);
+    resetCell.title = `Effective: ${effective.success.toFixed(1)}% success, ` +
+      `${effective.destroy.toFixed(1)}% vanish, ${effective.fail.toFixed(1)}% reset`;
+    tr.appendChild(resetCell);
     tr.appendChild(makeCell('degrade'));
     body.appendChild(tr);
   });

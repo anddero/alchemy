@@ -30,13 +30,14 @@ shows a tooltip with the item stats. Page counts can be changed on the Settings 
 
 ## Rates
 
-The **Enhancement Rates** tab holds a configurable table for +1 … +22 (success, destruction,
-durability reduced — failure is derived so the three add up to 100%), the modifier table
+The **Enhancement Rates** tab holds a configurable table for +1 … +22 (success, vanish,
+reset, and durability reduced), the modifier table
 (lucky stone per stack, avatar, premium, job suit) and a cumulative calculated probability table
 with per-section filters.
 
-Clamping rules: destruction is clamped when success + destruction would exceed 100%, and failure
-stays at a minimum of 1% unless the success chance is 99% or higher.
+Reset is derived so success, vanish, and reset add up to 100%. The vanish chance is capped
+to leave at least 1% for reset unless success is 99% or higher. Durability reduction is rolled
+only when the item resets to +0.
 
 ## Auto alchemy
 
