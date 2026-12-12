@@ -42,8 +42,16 @@ and vanish rate does not fall. Durability reduction is rolled only when the item
 
 Invalid rows and fields are highlighted, not corrected. Until all base rows are valid,
 manual and automatic enhancement attempts are blocked without consuming materials.
-Active modifiers that produce invalid probabilities also block that
-attempt instead of silently capping its chances.
+Calculated rates explicitly cap Success above 100% at 100% and Vanish below 0% at 0%,
+after applying all modifiers; Reset is then derived from those capped rates. Capped
+cells are subtly highlighted with the original value and adjustment on hover.
+The same calculated rates are used during enhancement.
+
+All combinations of 0-6 lucky stacks and character buffs must produce valid probabilities,
+including inactive combinations and sections hidden by table filters. Any remaining error
+blocks manual and automatic enhancement and stone application without consuming materials.
+Calculated cells retain their values and highlight errors with explanations on hover;
+the message above the table identifies the first invalid combination.
 
 ## Auto alchemy
 

@@ -253,6 +253,8 @@ td input[type="number"] { width: 80px; }
 td.derived { color: var(--warn); font-variant-numeric: tabular-nums; }
 .invalid-rates, #modifiers-table tr:has(input:invalid) { background: #48232d; }
 .rate-error, .derived[aria-invalid="true"] { color: var(--bad); }
+.rate-capped { text-decoration: underline dotted var(--accent); }
+.rate-capped:not(.invalid-rates) { background: rgba(240, 180, 41, .12); }
 .rates input:invalid { border-color: var(--bad); outline: 1px solid var(--bad); }
 
 /* ---- stats / log ---- */

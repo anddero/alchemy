@@ -4,13 +4,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function game() {
-  const context = vm.createContext({ localStorage: { setItem() {} }, clearTimeout });
-  for (const file of ['config', 'state', 'engine', 'auto']) {
+function game(elements = {}) {
+  const context = vm.createContext({
+    localStorage: { setItem() {} }, clearTimeout,
+    document: { addEventListener() {}, getElementById: id => elements[id] }
+  });
+  for (const file of ['config', 'state', 'engine', 'auto', 'ui']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', `${file}.js`), 'utf8'), context);
   }
   return vm.runInContext(`newGame(); ({
-    State, Auto, baseChances, rateErrors, rateConfigurationError, computeChances, performAttempt, startAuto, autoResolve, countType
+    State, Auto, baseChances, rateErrors, rateConfigurationError, computeRates, computeChances,
+    performAttempt, startAuto, autoResolve, countType, renderCalcTable, enhanceAvailability, applySelectedStone
   })`, context);
 }
 
@@ -74,13 +78,93 @@ test('invalid rates anywhere block manual, auto start, and an in-flight auto att
   assert.equal(countType(State.inventory, 'powder'), 99);
 });
 
-test('an active modifier that makes a rate impossible is rejected, not clamped', () => {
-  const { State, computeChances, performAttempt } = game();
+test('success and vanish caps are applied after all modifiers and used by enhancement', () => {
+  const { State, computeRates, computeChances, performAttempt, rateConfigurationError } = game();
+  assert.equal(rateConfigurationError(), '');
+  const ctx = { lucky: 6, avatar: true, premium: true, jobsuit: true };
+  for (let level = 0; level < 5; level++) {
+    const { chances, capped } = computeRates(level, ctx);
+    assert.equal(chances.success, 100);
+    assert.equal(chances.destroy, 0);
+    assert.equal(chances.fail, 0);
+    assert.equal(capped.success, level < 4 ? 139 : 109);
+    assert.equal(capped.destroy, -39);
+  }
+  State.config.rates.fill(row(95, 2));
+  State.config.modifiers.lucky = row(10, -10);
+  State.config.modifiers.avatar = row(-10, 10);
+  const net = computeRates(0, { lucky: 1, avatar: true });
+  assert.equal(net.chances.success, 95);
+  assert.equal(net.chances.destroy, 2);
+  assert.deepEqual(Object.keys(net.capped), []);
+
   State.config.rates.fill(row(100, 0));
+  State.config.modifiers.avatar = row(4, -4);
   State.character.avatar = true;
   const gear = State.inventory.slots.find(slot => slot?.type === 'item');
-  assert.equal(computeChances(0, State.character).success, 104);
-  const inventory = JSON.stringify(State.inventory);
-  assert.match(performAttempt(State.inventory, gear, State.character).error, /modified rates/);
-  assert.equal(JSON.stringify(State.inventory), inventory);
+  assert.equal(computeChances(0, State.character).success, 100);
+  const result = performAttempt(State.inventory, gear, State.character);
+  assert.equal(result.outcome, 'success');
+  assert.equal(result.chances.success, 100);
+  assert.equal(result.chances.destroy, 0);
+  assert.equal(gear.level, 1);
+});
+
+test('inactive and six-stack combinations block manual, auto, and stone actions without consuming materials', () => {
+  for (const [modifier, delta, label] of [['avatar', -1, /Avatar/], ['lucky', 20, /Lucky x6/]]) {
+    const elements = { 'alchemy-result': {} };
+    const {
+      State, Auto, rateConfigurationError, performAttempt, startAuto, autoResolve,
+      enhanceAvailability, applySelectedStone
+    } = game(elements);
+    State.config.rates.fill(row(70, 20));
+    State.config.modifiers[modifier].degrade = delta;
+    const index = State.inventory.slots.findIndex(slot => slot?.type === 'item');
+    State.alchemy.itemIndex = index;
+    State.alchemy.consumable = 'lucky';
+    const gear = State.inventory.slots[index];
+    const inventory = JSON.stringify(State.inventory);
+    const error = rateConfigurationError();
+    assert.match(error, /modified rates/);
+    assert.match(error, label);
+    assert.equal(enhanceAvailability(error).ok, false);
+    assert.equal(performAttempt(State.inventory, gear, State.character).error, error);
+    applySelectedStone(gear, 'lucky');
+    assert.equal(elements['alchemy-result'].textContent, error);
+    startAuto();
+    assert.equal(Auto.running, false);
+    for (const stone of [null, 'lucky']) {
+      Auto.running = true;
+      autoResolve(stone);
+      assert.equal(Auto.running, false);
+      assert.equal(Auto.stopReason, error);
+    }
+    assert.equal(JSON.stringify(State.inventory), inventory);
+    assert.equal(State.stats.attempts, 0);
+  }
+});
+
+test('calculated table shows capped values, per-cell errors, and errors hidden by filters or steady', () => {
+  const elements = {
+    'calc-table': {}, 'calc-filters': { children: [1] }, 'calc-rate-error': {},
+    'calc-lucky-stacks': { value: '1' }, 'calc-steady': { checked: false }
+  };
+  for (let i = 0; i < 5; i++) elements[`calc-col-${i}`] = { checked: true };
+  const { State, renderCalcTable } = game(elements);
+  renderCalcTable();
+  assert.match(elements['calc-table'].innerHTML, /class="rate-capped"[^>]*title="Success capped from 104% to 100%/);
+  assert.match(elements['calc-table'].innerHTML, /Vanish capped from -4% to 0%/);
+  assert.doesNotMatch(elements['calc-table'].innerHTML, /aria-invalid="true"/);
+  assert.equal(elements['calc-rate-error'].textContent, '');
+
+  State.config.modifiers.avatar.degrade = -1;
+  elements['calc-steady'].checked = true;
+  renderCalcTable();
+  assert.match(elements['calc-table'].innerHTML, /aria-invalid="true" title="Durability reduced must be a number from 0 to 100\.">-1</);
+  assert.match(elements['calc-table'].innerHTML, /<th>Red<\/th>/);
+  assert.match(elements['calc-rate-error'].textContent, /Avatar/);
+  for (let i = 1; i < 5; i++) elements[`calc-col-${i}`].checked = false;
+  renderCalcTable();
+  assert.doesNotMatch(elements['calc-table'].innerHTML, /aria-invalid="true"/);
+  assert.match(elements['calc-rate-error'].textContent, /Avatar/);
 });

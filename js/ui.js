@@ -247,6 +247,7 @@ function enhanceAvailability(rateError) {
   const item = alchemyItem();
   const a = State.alchemy;
   if (!item || manualBusy || Auto.running) return { ok: false };
+  if (rateError) return { ok: false, reason: rateError };
 
   if (a.consumable === 'lucky' || a.consumable === 'steady') {
     if (!canApplyStone(item, a.consumable)) {
@@ -262,7 +263,6 @@ function enhanceAvailability(rateError) {
   }
 
   if (a.consumable === 'elixir') {
-    if (rateError) return { ok: false, reason: rateError };
     if (item.level >= MAX_LEVEL) return { ok: false, reason: 'Maximum enhancement level reached.' };
     if (!a.powder) return { ok: false, reason: 'A lucky powder is required.' };
     if (missingAttemptMaterials(State.inventory).length) return { ok: false, reason: 'Missing elixir or powder.' };
@@ -360,6 +360,13 @@ function finishAttempt(item) {
 }
 
 function applySelectedStone(item, type) {
+  const error = rateConfigurationError();
+  if (error) {
+    const out = $('alchemy-result');
+    out.className = 'result bad';
+    out.textContent = error;
+    return;
+  }
   applyStone(State.inventory, item, type);
   recordStoneUse(State.stats, type);
   const out = $('alchemy-result');
@@ -572,9 +579,12 @@ function renderCalcFilters() {
 function renderCalcTable() {
   const table = $('calc-table');
   renderCalcFilters();
+  const configurationError = rateConfigurationError();
+  $('calc-rate-error').textContent = configurationError;
 
   const stacks = clamp(parseInt($('calc-lucky-stacks').value, 10) || 1, 1, MAX_LUCKY);
   const steady = $('calc-steady').checked;
+  const hideDegrade = steady && !configurationError;
 
   const ctx = { lucky: 0, steady: 0, avatar: false, premium: false, jobsuit: false };
   const combos = [];
@@ -597,18 +607,31 @@ function renderCalcTable() {
 
   const head =
     '<thead><tr><th rowspan="2">Level</th>' +
-    combos.map(c => `<th colspan="${steady ? 3 : 4}">${c.label}</th>`).join('') +
+    combos.map(c => `<th colspan="${hideDegrade ? 3 : 4}">${c.label}</th>`).join('') +
     '</tr><tr>' +
-    combos.map(() => '<th>Suc</th><th>Fail</th><th>Des</th>' + (steady ? '' : '<th>Red</th>')).join('') +
+    combos.map(() => '<th>Suc</th><th>Fail</th><th>Des</th>' + (hideDegrade ? '' : '<th>Red</th>')).join('') +
     '</tr></thead>';
 
   const rows = State.config.rates.map((row, level) => {
     const cells = combos.map(combo => {
-      const c = computeChances(level, combo.ctx);
-      const error = modifiedRatesError(level, c);
-      if (error) return `<td colspan="${steady ? 3 : 4}" class="rate-error" title="${error}">Invalid rates</td>`;
-      return `<td>${formatRate(c.success)}</td><td class="derived">${formatRate(c.fail)}</td>` +
-        `<td>${formatRate(c.destroy)}</td>` + (steady ? '' : `<td>${formatRate(c.degrade)}</td>`);
+      const { chances: c, capped } = computeRates(level, combo.ctx);
+      const errors = rateErrors(c);
+      const fields = ['success', 'fail', 'destroy', 'degrade'].filter(key =>
+        key !== 'degrade' || !hideDegrade);
+      const cells = fields.map(key => {
+        const classes = key === 'fail' ? ['derived'] : [];
+        const notes = [];
+        if (key in capped) {
+          classes.push('rate-capped');
+          notes.push(`${RATE_LABELS[key]} capped from ${formatRate(capped[key])}% to ${formatRate(c[key])}%. This capped rate is used during enhancement.`);
+        }
+        if (errors[key]) {
+          classes.push('invalid-rates', 'rate-error');
+          notes.push(errors[key]);
+        }
+        return `<td class="${classes.join(' ')}" aria-invalid="${!!errors[key]}" title="${notes.join(' ')}">${formatRate(c[key])}</td>`;
+      }).join('');
+      return cells;
     }).join('');
     return `<tr><td>+${level + 1}</td>${cells}</tr>`;
   }).join('');

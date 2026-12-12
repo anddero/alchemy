@@ -74,7 +74,7 @@ function rateConfigurationError() {
       }
     }
   }
-  return '';
+  return calculatedRatesError();
 }
 
 /**
@@ -83,7 +83,7 @@ function rateConfigurationError() {
  * the steady attribute, plus the character buffs avatar / premium / jobsuit.
  * A Lucky Powder is always part of an attempt, so the base rates already include it.
  */
-function computeChances(level, ctx) {
+function computeRates(level, ctx) {
   const chances = baseChances(State.config.rates[level]);
   const weights = {
     lucky: clamp(Math.trunc(Number(ctx.lucky) || 0), 0, MAX_LUCKY),
@@ -102,14 +102,43 @@ function computeChances(level, ctx) {
     }
   }
 
+  const capped = {};
+  if (Number.isFinite(chances.success) && chances.success > 100) {
+    capped.success = chances.success;
+    chances.success = 100;
+  }
+  if (Number.isFinite(chances.destroy) && chances.destroy < 0) {
+    capped.destroy = chances.destroy;
+    chances.destroy = 0;
+  }
   chances.fail = sumRates(100, -chances.success, -chances.destroy);
   if (ctx.steady) chances.degrade = 0;
-  return chances;
+  return { chances, capped };
+}
+
+function computeChances(level, ctx) {
+  return computeRates(level, ctx).chances;
+}
+
+function calculatedRatesError() {
+  // Validate every supported combination, independent of table filters and active buffs.
+  for (let lucky = 0; lucky <= MAX_LUCKY; lucky++) {
+    for (let buffs = 0; buffs < 8; buffs++) {
+      const ctx = { lucky, avatar: !!(buffs & 1), premium: !!(buffs & 2), jobsuit: !!(buffs & 4) };
+      for (let level = 0; level < State.config.rates.length; level++) {
+        const error = modifiedRatesError(level, computeChances(level, ctx));
+        if (!error) continue;
+        const label = [`Lucky x${lucky}`, ...BUFFS.filter(buff => ctx[buff.key]).map(buff => buff.label)].join(', ');
+        return `${error} Combination: ${label}. Fix the highlighted fields in Enhancement Rates; all calculated combinations must be valid.`;
+      }
+    }
+  }
+  return '';
 }
 
 function modifiedRatesError(level, chances) {
   const message = Object.values(rateErrors(chances))[0];
-  return message ? `Invalid modified rates at +${level + 1}: ${message} Check the active modifiers.` : '';
+  return message ? `Invalid modified rates at +${level + 1}: ${message} Check the modifiers.` : '';
 }
 
 function attemptRates(item, character) {

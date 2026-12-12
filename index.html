@@ -222,7 +222,12 @@
       <p class="hint">
         Effective chances per level. The sections are cumulative: each one also includes everything from the
         sections to its left. Suc = success, Fail = back to +0, Des = destruction, Red = durability reduced.
+        Success above 100% is capped at 100%; Vanish below 0% is capped at 0%. Highlighted capped cells
+        explain the adjustment on hover. These are the rates used during enhancement.
+        All modifier combinations (0-6 lucky stacks and any character buffs) must be valid before
+        enhancement or stone application is possible, even if hidden by filters or not currently active.
       </p>
+      <p id="calc-rate-error" class="hint rate-error" role="alert"></p>
       <div class="row gap wrap" id="calc-filters"></div>
       <div class="row gap wrap">
         <label>Lucky stacks <input type="number" id="calc-lucky-stacks" min="1" max="6" value="1" /></label>
