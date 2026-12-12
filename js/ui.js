@@ -571,6 +571,7 @@ function renderCalcFilters() {
     input.type = 'checkbox';
     input.id = 'calc-col-' + i;
     input.checked = true;
+    input.title = `Show or hide ${step.label} columns without changing the bonuses in later sections.`;
     input.addEventListener('change', renderCalcTable);
     label.appendChild(input);
     label.appendChild(document.createTextNode(' ' + step.label));
@@ -584,8 +585,7 @@ function renderCalcTable() {
   const configurationError = rateConfigurationError();
   $('calc-rate-error').textContent = configurationError;
 
-  const steady = $('calc-steady').checked;
-  const hideDegrade = steady && !configurationError;
+  const showRed = $('calc-show-red').checked;
 
   const ctx = { lucky: 0, steady: 0, avatar: false, premium: false, jobsuit: false };
   const combos = [];
@@ -607,9 +607,9 @@ function renderCalcTable() {
 
   const head =
     '<thead><tr><th rowspan="2">Level</th>' +
-    combos.map(c => `<th colspan="${hideDegrade ? 3 : 4}">${c.label}</th>`).join('') +
+    combos.map(c => `<th colspan="${showRed ? 4 : 3}">${c.label}</th>`).join('') +
     '</tr><tr>' +
-    combos.map(() => '<th>Suc</th><th>Fail</th><th>Des</th>' + (hideDegrade ? '' : '<th>Red</th>')).join('') +
+    combos.map(() => '<th>Suc</th><th>Fail</th><th>Des</th>' + (showRed ? '<th>Red</th>' : '')).join('') +
     '</tr></thead>';
 
   const rows = State.config.rates.map((row, level) => {
@@ -618,7 +618,7 @@ function renderCalcTable() {
       const errors = rateErrors(c);
       const warnings = rateWarnings(level, c);
       const fields = ['success', 'fail', 'destroy', 'degrade'].filter(key =>
-        key !== 'degrade' || !hideDegrade);
+        key !== 'degrade' || showRed);
       const cells = fields.map(key => {
         const classes = key === 'fail' ? ['derived'] : [];
         const notes = [];
@@ -913,7 +913,7 @@ function initEvents() {
     saveState();
   });
 
-  $('calc-steady').addEventListener('change', renderCalcTable);
+  $('calc-show-red').addEventListener('change', renderCalcTable);
 
   $('btn-auto-start').addEventListener('click', startAuto);
   $('btn-auto-stop').addEventListener('click', () => stopAuto('Stopped manually.', 'warn'));

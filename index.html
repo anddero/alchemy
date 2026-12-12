@@ -226,19 +226,16 @@
     <div class="card">
       <h2>Calculated probabilities</h2>
       <p class="hint">
-        Effective chances per level. The sections are cumulative: each one also includes everything from the
-        sections to its left. Suc = success, Fail = back to +0, Des = destruction, Red = durability reduced.
-        Success above 100% is capped at 100%; Vanish below 0% is capped at 0%. Highlighted capped cells
-        explain the adjustment on hover. These are the rates used during enhancement.
-        All modifier combinations (Lucky on/off and any character buffs) must be valid before
-        enhancement or stone application is possible, even if hidden by filters or not currently active.
-        Amber destruction cells warn when the rate should be 0% at rows +1 through +5;
-        these warnings do not block enhancement or change the rates.
+        Each section includes the bonuses to its left, even when hidden.
+        Suc = success; Fail = reset to +0; Des = destruction; Red = durability reduction on reset.
+        Hover highlighted cells for details. Errors, including hidden ones, block enhancement.
       </p>
       <p id="calc-rate-error" class="hint rate-error" role="alert"></p>
-      <div class="row gap wrap" id="calc-filters"></div>
-      <div class="row gap wrap">
-        <label class="check"><input type="checkbox" id="calc-steady" /> Item has a steady stack (no durability loss)</label>
+      <h3 id="calc-columns-label">Show columns</h3>
+      <p class="hint">Display options only; calculated rates are unchanged.</p>
+      <div class="row gap wrap" role="group" aria-labelledby="calc-columns-label">
+        <div class="row gap wrap" id="calc-filters"></div>
+        <label class="check" title="Show durability-reduction columns."><input type="checkbox" id="calc-show-red" checked /> Red</label>
       </div>
       <div class="table-wrap">
         <table class="rates" id="calc-table"></table>

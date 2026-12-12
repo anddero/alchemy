@@ -185,10 +185,10 @@ test('inactive combinations block manual, auto, and stone actions without consum
   }
 });
 
-test('calculated table shows capped values, per-cell errors, and errors hidden by filters or steady', () => {
+test('calculated table shows capped values, per-cell errors, and errors hidden by display options', () => {
   const elements = {
     'calc-table': {}, 'calc-filters': { children: [1] }, 'calc-rate-error': {},
-    'calc-steady': { checked: false }
+    'calc-show-red': { checked: true }
   };
   for (let i = 0; i < 5; i++) elements[`calc-col-${i}`] = { checked: true };
   const { State, renderCalcTable } = game(elements);
@@ -199,10 +199,13 @@ test('calculated table shows capped values, per-cell errors, and errors hidden b
   assert.equal(elements['calc-rate-error'].textContent, '');
 
   State.config.modifiers.avatar.degrade = -1;
-  elements['calc-steady'].checked = true;
   renderCalcTable();
   assert.match(elements['calc-table'].innerHTML, /aria-invalid="true" title="Durability reduced must be a number from 0 to 100\.">-1</);
   assert.match(elements['calc-table'].innerHTML, /<th>Red<\/th>/);
+  assert.match(elements['calc-rate-error'].textContent, /Avatar/);
+  elements['calc-show-red'].checked = false;
+  renderCalcTable();
+  assert.doesNotMatch(elements['calc-table'].innerHTML, /<th>Red<\/th>|aria-invalid="true"/);
   assert.match(elements['calc-rate-error'].textContent, /Avatar/);
   for (let i = 1; i < 5; i++) elements[`calc-col-${i}`].checked = false;
   renderCalcTable();
@@ -225,7 +228,7 @@ test('low-level destruction warnings do not block enhancement or adjust the rate
 test('both tables warn only on nonzero destruction at rows +1 through +5 and clear resolved warnings', () => {
   const elements = {
     'calc-table': {}, 'calc-filters': { children: [1] }, 'calc-rate-error': {},
-    'calc-steady': { checked: false }
+    'calc-show-red': { checked: true }
   };
   for (let i = 0; i < 5; i++) elements[`calc-col-${i}`] = { checked: i === 0 };
   const { State, renderCalcTable, validateRatesTable } = game(elements);
@@ -269,4 +272,31 @@ test('both tables warn only on nonzero destruction at rows +1 through +5 and cle
   renderCalcTable();
   assert.equal((elements['calc-table'].innerHTML.match(/class="rate-warning"/g) || []).length, 5);
   assert.equal(elements['calc-rate-error'].textContent, '');
+});
+
+test('column display options preserve cumulative bonuses, calculated values, and game state', () => {
+  const elements = {
+    'calc-table': {}, 'calc-filters': { children: [1] }, 'calc-rate-error': {},
+    'calc-show-red': { checked: true }
+  };
+  for (let i = 0; i < 5; i++) elements[`calc-col-${i}`] = { checked: i === 3 };
+  const { State, renderCalcTable, computeChances } = game(elements);
+  State.config.rates.fill(row(70, 20, 7));
+  const stateBefore = JSON.stringify(State);
+  const chances = computeChances(0, { lucky: 1, avatar: true, premium: true });
+  const values = () => {
+    const firstRow = elements['calc-table'].innerHTML.match(/<tr><td>\+1<\/td>(.*?)<\/tr>/)[1];
+    return [...firstRow.matchAll(/>([^<>]*)<\/td>/g)].map(match => Number(match[1]));
+  };
+  renderCalcTable();
+  const withRed = elements['calc-table'].innerHTML;
+  assert.deepEqual(values(), [chances.success, chances.fail, chances.destroy, 7]);
+  elements['calc-show-red'].checked = false;
+  renderCalcTable();
+  assert.deepEqual(values(), [chances.success, chances.fail, chances.destroy]);
+  assert.doesNotMatch(elements['calc-table'].innerHTML, /<th>Red<\/th>/);
+  elements['calc-show-red'].checked = true;
+  renderCalcTable();
+  assert.equal(elements['calc-table'].innerHTML, withRed);
+  assert.equal(JSON.stringify(State), stateBefore);
 });
