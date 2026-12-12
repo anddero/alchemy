@@ -595,6 +595,7 @@ function renderCalcTable() {
     if (!toggle || toggle.checked) {
       combos.push({
         label: step.label,
+        assumptions: CALC_STEPS.slice(0, i + 1).map(step => step.label).join(' + '),
         ctx: Object.assign({}, ctx)
       });
     }
@@ -607,7 +608,7 @@ function renderCalcTable() {
 
   const head =
     '<thead><tr><th rowspan="2">Level</th>' +
-    combos.map(c => `<th colspan="${showRed ? 4 : 3}">${c.label}</th>`).join('') +
+    combos.map(c => `<th colspan="${showRed ? 4 : 3}" title="Assumes: ${c.assumptions}.">${c.label}</th>`).join('') +
     '</tr><tr>' +
     combos.map(() => '<th>Suc</th><th>Fail</th><th>Des</th>' + (showRed ? '<th>Red</th>' : '')).join('') +
     '</tr></thead>';

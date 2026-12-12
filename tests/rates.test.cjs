@@ -195,6 +195,7 @@ test('calculated table shows capped values, per-cell errors, and errors hidden b
   renderCalcTable();
   assert.match(elements['calc-table'].innerHTML, /class="rate-capped"[^>]*title="Success capped from 104% to 100%/);
   assert.match(elements['calc-table'].innerHTML, /Vanish capped from -4% to 0%/);
+  assert.match(elements['calc-table'].innerHTML, /title="Assumes: Lucky Powder \+ Lucky Stone \+ Avatar\.">Avatar<\/th>/);
   assert.doesNotMatch(elements['calc-table'].innerHTML, /aria-invalid="true"/);
   assert.equal(elements['calc-rate-error'].textContent, '');
 
@@ -290,6 +291,7 @@ test('column display options preserve cumulative bonuses, calculated values, and
   };
   renderCalcTable();
   const withRed = elements['calc-table'].innerHTML;
+  assert.match(withRed, /title="Assumes: Lucky Powder \+ Lucky Stone \+ Avatar \+ Premium\.">Premium<\/th>/);
   assert.deepEqual(values(), [chances.success, chances.fail, chances.destroy, 7]);
   elements['calc-show-red'].checked = false;
   renderCalcTable();

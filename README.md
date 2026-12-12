@@ -35,7 +35,8 @@ The **Enhancement Rates** tab holds a configurable table for +1 … +22 (success
 reset, and durability reduced), the modifier table
 (lucky stone on/off, avatar, premium, job suit) and a cumulative calculated probability table
 with **Show columns** display options. The section checkboxes only hide or show their columns;
-later sections still include all preceding bonuses. **Red** shows or hides durability-reduction
+later sections still include all preceding bonuses. Hover a section header to see its assumptions.
+**Red** shows or hides durability-reduction
 columns without changing any calculated rates or validation.
 
 Base rates accept decimals from 0 to 100. Reset is `100 - success - vanish` and must be
