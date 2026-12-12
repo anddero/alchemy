@@ -48,8 +48,8 @@ enhancement is not blocked.
 
 Default base success and vanish rates use the 10,000-item simulation's configured rates;
 durability-reduction defaults are unchanged. Existing saved rates are preserved. Use
-**Reset to defaults** on the Enhancement Rates tab to load the new rates; this also resets
-modifiers to their defaults.
+**Reset base rates and modifiers to defaults** in the Rate configuration section at the top
+of the Enhancement Rates tab to restore both tables.
 
 Invalid rows and fields are highlighted, not corrected. Until all base rows are valid,
 manual and automatic enhancement attempts are blocked without consuming materials.

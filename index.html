@@ -189,6 +189,12 @@
   <!-- RATES --------------------------------------------------------------->
   <section class="panel" id="tab-rates">
     <div class="card">
+      <h2>Rate configuration</h2>
+      <p class="hint">Reset both tables below, replacing all base enhancement chances and modifiers with their defaults.</p>
+      <button id="btn-reset-rates" class="danger">Reset base rates and modifiers to defaults</button>
+    </div>
+
+    <div class="card">
       <h2>Base enhancement chances</h2>
       <p class="hint">
         Enter percentages from 0 to 100. Reset is 100 minus Success and Vanish, and must be positive
@@ -214,9 +220,6 @@
       </p>
       <div class="table-wrap">
         <table class="rates" id="modifiers-table"></table>
-      </div>
-      <div class="row gap">
-        <button id="btn-reset-rates" class="danger">Reset to defaults</button>
       </div>
     </div>
 
