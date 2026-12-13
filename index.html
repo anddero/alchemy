@@ -153,17 +153,18 @@
       <hr class="sep" />
       <h3 class="section-title">Lucky stones</h3>
       <div class="form-grid">
-        <label>Use from level <input type="number" id="auto-lucky-from" min="0" max="22" value="9" /></label>
-        <label>Stacks to apply <input type="number" id="auto-lucky-stacks" min="0" max="6" value="1" /></label>
+        <label>Minimum current item level for Lucky <input type="number" id="auto-lucky-from" min="0" max="22" value="9" aria-describedby="auto-lucky-timing" /></label>
+        <label>Lucky stacks to maintain <input type="number" id="auto-lucky-stacks" min="0" max="6" value="1" aria-describedby="auto-lucky-timing" /></label>
       </div>
+      <p class="hint" id="auto-lucky-timing"></p>
 
       <hr class="sep" />
       <h3 class="section-title">Steady stones</h3>
       <div class="form-grid">
-        <label>Use from level <input type="number" id="auto-steady-from" min="0" max="22" value="5" /></label>
-        <label>Stacks to apply <input type="number" id="auto-steady-stacks" min="0" max="6" value="1" /></label>
+        <label>Minimum current item level for Steady <input type="number" id="auto-steady-from" min="0" max="22" value="5" aria-describedby="auto-steady-timing" /></label>
+        <label>Steady stacks to maintain <input type="number" id="auto-steady-stacks" min="0" max="6" value="1" aria-describedby="auto-steady-timing" /></label>
       </div>
-      <p class="hint">Set "use from level" above the target to never use that stone.</p>
+      <p class="hint" id="auto-steady-timing"></p>
 
       <hr class="sep" />
       <h3 class="section-title">Refilling</h3>

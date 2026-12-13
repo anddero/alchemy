@@ -78,6 +78,27 @@ test('limit counts existing totals and completed items, not resets or intermedia
   assert.equal(rolls.length, 0);
 });
 
+test('both stones set to +5 first apply on the +5 item before the +6 attempt', () => {
+  const sim = game({ items: 1 });
+  const { State, Auto } = sim;
+  Object.assign(State.auto, { target: 7, itemLimit: 1, luckyFrom: 5, steadyFrom: 5 });
+  const item = State.inventory.slots.find(slot => slot?.type === 'item');
+  item.level = 4;
+  const attempts = [], logs = [];
+  Auto.onProgress = () => {
+    if (State.alchemy.consumable === 'elixir') attempts.push([item.level, item.lucky, item.steady]);
+  };
+  Auto.onLog = message => logs.push(message);
+  sim.startAuto();
+  sim.finish();
+  assert.deepEqual(attempts, [[4, 0, 0], [5, 1, 1], [6, 1, 1]]);
+  assert.equal(State.stats.luckyUsed, 2);
+  assert.equal(State.stats.steadyUsed, 1);
+  for (const stone of ['Lucky Stone', 'Steady Stone']) {
+    assert.ok(logs.some(line => line.includes(`${stone} applied to item at +5, before attempting +6`)));
+  }
+});
+
 test('fast and timed runs produce identical outcomes, inventory and storage for the same rolls', () => {
   function run(fast) {
     let i = 0;

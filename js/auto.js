@@ -113,6 +113,19 @@ function stopAtAutoItemLimit() {
   return true;
 }
 
+function describeAutoStoneTiming(stone) {
+  const { target } = State.auto;
+  const minItemLevel = Number(State.auto[`${stone}From`]);
+  const stacks = Number(State.auto[`${stone}Stacks`]);
+  const name = ITEM_TYPES[stone].label;
+  if (stacks === 0) return `${name} off (0 stacks).`;
+  if (minItemLevel >= target) {
+    return `${name} not applied: minimum item level +${minItemLevel} is at or above the target +${target}.`;
+  }
+  return `${name}: maintain ${stacks} ${stacks === 1 ? 'stack' : 'stacks'} on items at +${minItemLevel} or higher. ` +
+    `Start while the item is at +${minItemLevel}, before attempting +${minItemLevel + 1}.`;
+}
+
 function startAuto() {
   if (Auto.running) return;
   const error = rateConfigurationError();
@@ -131,9 +144,9 @@ function startAuto() {
   clearAlchemyWindow();
   statsResume(State.stats);
   Auto.stopReason = '';  Auto.running = true;
-  autoLog(`Session started. Target +${cfg.target}, lucky x${cfg.luckyStacks} from +${cfg.luckyFrom}, ` +
-    `steady x${cfg.steadyStacks} from +${cfg.steadyFrom}${cfg.refill ? ', auto-refill ON' : ''}` +
-    `${cfg.itemLimit ? `, item limit ${formatNumber(cfg.itemLimit)} (existing statistics included)` : ''}`, 'good');
+  autoLog(`Session started. Target +${cfg.target}. ${STONE_TYPES.map(describeAutoStoneTiming).join(' ')}` +
+    `${cfg.refill ? ' Auto-refill ON.' : ''}` +
+    `${cfg.itemLimit ? ` Item limit ${formatNumber(cfg.itemLimit)} (existing statistics included).` : ''}`, 'good');
   autoUpdate();
   autoTick();
 }
@@ -170,13 +183,14 @@ function pickNextItem() {
   return true;
 }
 
-/** The stone the bot wants to put on the item before the next attempt, if any. */
+/** Top up missing stacks before rolling currentItemLevel -> currentItemLevel + 1. */
 function nextWantedStone(item) {
   const cfg = State.auto;
-  if (item.level >= cfg.steadyFrom && (Number(item.steady) || 0) < Math.min(cfg.steadyStacks, MAX_STEADY)) {
+  const currentItemLevel = item.level;
+  if (currentItemLevel >= cfg.steadyFrom && (Number(item.steady) || 0) < Math.min(cfg.steadyStacks, MAX_STEADY)) {
     return 'steady';
   }
-  if (item.level >= cfg.luckyFrom && (item.lucky || 0) < Math.min(cfg.luckyStacks, MAX_LUCKY)) {
+  if (currentItemLevel >= cfg.luckyFrom && (item.lucky || 0) < Math.min(cfg.luckyStacks, MAX_LUCKY)) {
     return 'lucky';
   }
   return null;
@@ -305,7 +319,7 @@ function autoResolve(action, batchRates) {
     }
     if (applyStone(State.inventory, item, stone)) {
       recordStoneUse(State.stats, stone);
-      autoLog(`+${item.level}: ${ITEM_TYPES[stone].label} applied ` +
+      autoLog(`${ITEM_TYPES[stone].label} applied to item at +${item.level}, before attempting +${item.level + 1} ` +
         `(lucky ${item.lucky || 0}, steady ${Number(item.steady) || 0}).`, 'info');
     }
   } else {

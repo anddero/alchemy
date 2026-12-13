@@ -91,6 +91,7 @@ function defaultAutoConfig() {
   return {
     target: 14,
     itemLimit: 0,
+    // Both stone thresholds are inclusive current item levels: 5 means before the +6 attempt.
     luckyFrom: 9,
     luckyStacks: 1,
     steadyFrom: 5,

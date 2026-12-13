@@ -69,8 +69,13 @@ the message above the table identifies the first invalid combination.
 
 ## Auto alchemy
 
-Configure the target level, from which level lucky / steady stones are used (and how many lucky
-stacks to apply), and the attempt speed. Each item is pushed until it reaches the target,
+For both Lucky and Steady, **minimum current item level** means the level already on the item.
+Set either stone to **5** and Auto Alchemy skips it for **+4 to +5**, then applies it while
+the item is **at +5, before attempting +6**. The rates and per-level statistics tables label
+that attempt **+6**. Before each subsequent attempt at or above the minimum, Auto Alchemy
+only tops up missing stacks. Set stacks to 0 or the minimum at or above the target to skip a stone.
+
+Configure the target level and attempt speed. Each item is pushed until it reaches the target,
 vanishes, or the session runs out of materials. With auto-refill enabled, materials are topped
 up, finished items are stored once every item in the inventory has either vanished or reached
 the target, and the inventory is refilled with fresh +0 items. Full per-session statistics and a

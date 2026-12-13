@@ -2,9 +2,10 @@
 
 Target: +14. Each completed run processes 1,000 items using Auto Alchemy auto-refill.
 Lucky Powder is consumed on every enhancement attempt. Avatar and Premium are enabled;
-Job Suit is disabled. Steady stones are applied from +6, and one lucky stack is applied
-from +10. Rates in the tables are chances when attempting from the listed level to the
-next level. Effective chances include character buffs and lucky stones. Configured base
+Job Suit is disabled. In these runs, "steady from +6" means on an item already at +6,
+before attempting +7; "lucky from +10" means on an item already at +10, before attempting +11.
+Both thresholds are inclusive. Rates in the tables are chances when attempting from the
+listed level to the next level. Effective chances include character buffs and lucky stones. Configured base
 rates are shown as saved in the Enhancement Rates table.
 
 Run 1 predates the additional requirement that success from +0 through +4 remain 100%.

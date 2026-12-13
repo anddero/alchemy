@@ -489,7 +489,7 @@ function validateRatesTable() {
 function renderRatesTable() {
   const table = $('rates-table');
   table.innerHTML =
-    '<thead><tr><th>Level</th><th>Success %</th><th>Vanish %</th>' +
+    '<thead><tr><th>Attempted level</th><th>Success %</th><th>Vanish %</th>' +
     '<th>Reset % (derived)</th><th>Durability reduced %</th></tr></thead>';
   const body = document.createElement('tbody');
 
@@ -625,7 +625,7 @@ function renderCalcTable() {
   }
 
   const head =
-    '<thead><tr><th rowspan="2">Level</th>' +
+    '<thead><tr><th rowspan="2">Attempted level</th>' +
     combos.map(c => `<th colspan="${showRed ? 4 : 3}" title="Assumes: ${c.assumptions}.">${c.label}</th>`).join('') +
     '</tr><tr>' +
     combos.map(() => '<th>Suc</th><th>Fail</th><th>Des</th>' + (showRed ? '<th>Red</th>' : '')).join('') +
@@ -707,7 +707,7 @@ function renderStats() {
   }
 
   table.innerHTML =
-    '<thead><tr><th>Level</th><th>Attempts</th><th>Success</th><th>Fail</th><th>Destroyed</th>' +
+    '<thead><tr><th>Attempted level</th><th>Attempts</th><th>Success</th><th>Fail</th><th>Destroyed</th>' +
     '<th>Red</th><th>Rate</th></tr></thead><tbody>' +
     levels.map(level => {
       const b = s.levels[level];
@@ -720,6 +720,12 @@ function renderStats() {
 }
 
 /* ---------------- auto ---------------- */
+
+function renderAutoStoneTiming() {
+  for (const stone of STONE_TYPES) {
+    $(`auto-${stone}-timing`).textContent = describeAutoStoneTiming(stone);
+  }
+}
 
 function bindAutoInputs() {
   const map = {
@@ -752,9 +758,11 @@ function bindAutoInputs() {
         el.value = value;
       }
       saveState();
+      renderAutoStoneTiming();
       if (key === 'itemLimit') renderAutoStatus();
     });
   });
+  renderAutoStoneTiming();
 }
 
 function renderAutoStatus() {
