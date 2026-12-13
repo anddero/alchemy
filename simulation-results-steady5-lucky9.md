@@ -1,17 +1,18 @@
 # Steady on +5, Lucky on +9: 10,000-item calibration
 
-**Run 10 was the first to meet all four targets within 10%.** Of 10,000 fresh
-items, 9,806 vanished and 194 reached +14. No item lost durability in any run.
-The [earlier calibration](./simulation-results.md) used the stones one level later.
+**Run 11 meets all four targets within 5% and is the current default.** Of
+10,000 fresh items, 9,806 vanished and 194 reached +14. No item lost durability in any run.
+Run 10 was the first trial within 10%. The [earlier calibration](./simulation-results.md)
+used the stones one level later.
 
-| Metric | Target per 10,000 | Measured in Run 10 | Difference |
-|---|---:|---:|---:|
-| Lucky stones | 15,130 | 14,997 | -0.88% |
-| Steady stones | 18,740 | 17,388 | -7.21% |
-| Elixirs | 192,450 | 187,074 | -2.79% |
-| Items destroyed | 9,750 | 9,806 | +0.57% |
+| Metric | Target per 10,000 | Run 10 | Run 10 diff. | Run 11 | Run 11 diff. |
+|---|---:|---:|---:|---:|---:|
+| Lucky stones | 15,130 | 14,997 | -0.88% | 14,997 | -0.88% |
+| Steady stones | 18,740 | 17,388 | -7.21% | 18,481 | -1.38% |
+| Elixirs | 192,450 | 187,074 | -2.79% | 187,074 | -2.79% |
+| Items destroyed | 9,750 | 9,806 | +0.57% | 9,806 | +0.57% |
 
-## Winning settings
+## Winning settings (Run 11)
 
 Auto Alchemy: target +14; maintain one steady on items **already at +5** (before
 attempting +6) and one lucky on items **already at +9** (before attempting +10).
@@ -26,19 +27,19 @@ stack absorbs it. It is not the chance of actually damaging a protected item.
 | Attempted level (UI row) | Current item | Base success % | Base vanish % | Red % | Effective success % | Effective vanish % | Effective reset % |
 |---|---|---:|---:|---:|---:|---:|---:|
 | +1 to +5 | +0 to +4 | 100 | 0 | 0 | 100 | 0 | 0 |
-| +6 | +5 | 76 | 20 | 60 | 90 | 6 | 4 |
-| +7 | +6 | 66 | 24 | 60 | 80 | 10 | 10 |
-| +8 | +7 | 57 | 27 | 60 | 71 | 13 | 16 |
-| +9 | +8 | 49 | 30 | 70 | 63 | 16 | 21 |
-| +10 | +9 | 43 | 34 | 70 | 61 | 16 | 23 |
-| +11 | +10 | 39 | 37 | 70 | 57 | 19 | 24 |
-| +12 | +11 | 34 | 40 | 70 | 52 | 22 | 26 |
-| +13 | +12 | 27 | 44 | 80 | 45 | 26 | 29 |
-| +14 | +13 | 17 | 48 | 80 | 35 | 30 | 35 |
+| +6 | +5 | 76 | 20 | 70 | 90 | 6 | 4 |
+| +7 | +6 | 66 | 24 | 70 | 80 | 10 | 10 |
+| +8 | +7 | 57 | 27 | 70 | 71 | 13 | 16 |
+| +9 | +8 | 49 | 30 | 80 | 63 | 16 | 21 |
+| +10 | +9 | 43 | 34 | 80 | 61 | 16 | 23 |
+| +11 | +10 | 39 | 37 | 80 | 57 | 19 | 24 |
+| +12 | +11 | 34 | 40 | 80 | 52 | 22 | 26 |
+| +13 | +12 | 27 | 44 | 90 | 45 | 26 | 29 |
+| +14 | +13 | 17 | 48 | 90 | 35 | 30 | 35 |
 
 UI rows **+15 through +22** are never attempted here. In ascending order their
 base success rates are `8, 6, 3, 1, 0, 0, 0, 0`; vanish rates are
-`56, 63, 70, 77, 84, 91, 98, 99`. Set Red to **80%** on all eight so it does not
+`56, 63, 70, 77, 84, 91, 98, 99`. Set Red to **90%** on all eight so it does not
 decrease after row +14.
 
 ## How runs were compared
@@ -55,7 +56,7 @@ The ten trials used a common random sequence to isolate the effect of rate edits
 reset unsigned 32-bit `x = 20261213` before each run, then use
 `x = (Math.imul(x, 1664525) + 1013904223) >>> 0; roll = x / 4294967296`.
 This was confined to the isolated experiment; ordinary browser runs remain random.
-As a check independent of that seed, the final probabilities imply approximately
+As a check independent of that seed, Run 10's probabilities imply approximately
 15,177 lucky, 17,395 steady, 187,794 elixirs and 9,805 destructions per 10,000.
 These are expectations, not an extra measured run.
 
@@ -137,8 +138,26 @@ not choose success, vanish or reset.
 **E; Red 50/60/70.** Lucky 14,997; steady 16,273; elixirs 187,074;
 9,806 destroyed, 194 at +14, 11,149 resets. Steady was still below 16,866.
 
-### Run 10 - all four pass; stop
+### Run 10 - all four pass within 10%
 
 **E; Red 60/70/80.** Lucky 14,997; steady 17,388; elixirs and powders 187,074;
 9,806 destroyed, 194 at +14, 11,149 resets and **zero unabsorbed durability
-reductions**. This was the first passing trial; no further tuning or rerolls.
+reductions**. This was the first trial within 10%; steady was still outside 5%
+(lower limit 17,803).
+
+### Run 11 - all four pass within 5%; stop
+
+**E; Red 70/80/90.** Lucky 14,997 (-0.88%); steady 18,481 (-1.38%); elixirs
+and powders 187,074 (-2.79%); 9,806 destroyed (+0.57%), 194 at +14,
+11,149 resets, zero unabsorbed durability reductions. Only Red changed, so the
+other three metrics are identical to Run 10. Run on the same Fast Auto controller
+in a headless Node harness; the harness reproduced Run 10 exactly before this
+trial. For comparison, Red 75/85/95 gave 19,096 steady and 80/90/100 gave
+19,635; 70/80/90 is closest to target and was chosen.
+
+Two extra 10,000-item checks with other seeds and the Run 11 rates, not tuned on:
+
+| Seed | Lucky | Steady | Elixirs | Destroyed | At +14 |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 15,101 (-0.19%) | 18,433 (-1.64%) | 186,356 (-3.17%) | 9,773 (+0.24%) | 227 |
+| 424242 | 15,357 (+1.50%) | 18,531 (-1.12%) | 188,037 (-2.29%) | 9,800 (+0.51%) | 200 |

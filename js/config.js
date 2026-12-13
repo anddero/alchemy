@@ -44,9 +44,9 @@ function clamp(value, min, max) {
 
 function defaultDegrade(level) {
   if (level <= 5) return 0;
-  if (level <= 8) return 60;
-  if (level <= 12) return 70;
-  return 80;
+  if (level <= 8) return 70;
+  if (level <= 12) return 80;
+  return 90;
 }
 
 /** Base chances per level, assuming an attempt with an elixir and a lucky powder. */

@@ -32,7 +32,7 @@ test('default base rates match the winning +5 steady and +9 lucky simulation', (
   ];
   assert.deepEqual(Array.from(State.config.rates, r => [r.success, r.destroy]), expected);
   assert.deepEqual(Array.from(State.config.rates, r => r.degrade),
-    [0, 0, 0, 0, 0, 60, 60, 60, 70, 70, 70, 70, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80]);
+    [0, 0, 0, 0, 0, 70, 70, 70, 80, 80, 80, 80, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90]);
   assert.equal(rateConfigurationError(), '');
   const chances = computeChances(10, { lucky: 1, avatar: true, premium: true });
   assert.equal(chances.success, 57);
