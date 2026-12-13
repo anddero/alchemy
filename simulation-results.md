@@ -1,5 +1,7 @@
 # Alchemy Simulation Runs
 
+For the corrected stone thresholds, see [Steady on +5, Lucky on +9: 10,000-item calibration](./simulation-results-steady5-lucky9.md).
+
 Target: +14. Each completed run processes 1,000 items using Auto Alchemy auto-refill.
 Lucky Powder is consumed on every enhancement attempt. Avatar and Premium are enabled;
 Job Suit is disabled. In these runs, "steady from +6" means on an item already at +6,

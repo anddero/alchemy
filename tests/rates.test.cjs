@@ -21,20 +21,22 @@ function game(elements = {}) {
 
 const row = (success, destroy, degrade = 0) => ({ success, destroy, degrade });
 
-test('default base success and destruction rates match the 10,000-item simulation', () => {
+test('default base rates match the winning +5 steady and +9 lucky simulation', () => {
   const { State, rateConfigurationError, computeChances } = game();
   const expected = [
     [100, 0], [100, 0], [100, 0], [100, 0], [100, 0],
-    [79.8, 19.2], [72.9, 21.3], [67.6, 23.3], [63, 25.4],
-    [56.7, 27.4], [44.9, 34.4], [34.2, 38.4], [21.7, 43.1],
-    [8.6, 47.7], [8, 56], [6, 63], [3, 70], [1, 77],
+    [76, 20], [66, 24], [57, 27], [49, 30],
+    [43, 34], [39, 37], [34, 40], [27, 44],
+    [17, 48], [8, 56], [6, 63], [3, 70], [1, 77],
     [0, 84], [0, 91], [0, 98], [0, 99]
   ];
   assert.deepEqual(Array.from(State.config.rates, r => [r.success, r.destroy]), expected);
+  assert.deepEqual(Array.from(State.config.rates, r => r.degrade),
+    [0, 0, 0, 0, 0, 60, 60, 60, 70, 70, 70, 70, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80]);
   assert.equal(rateConfigurationError(), '');
   const chances = computeChances(10, { lucky: 1, avatar: true, premium: true });
-  assert.equal(chances.success, 62.9);
-  assert.equal(chances.destroy, 16.4);
+  assert.equal(chances.success, 57);
+  assert.equal(chances.destroy, 19);
 });
 
 test('decimal reset has no 1% floor; zero is allowed only at exactly 100% success', () => {
