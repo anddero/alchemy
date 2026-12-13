@@ -4,17 +4,21 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function game({ items = 2, random = () => 0 } = {}) {
+function game({ items = 2, random = () => 0, now = () => 0 } = {}) {
   const timers = new Map();
+  const delays = [];
+  let saves = 0;
   let nextTimer = 0;
   const math = Object.create(Math);
   math.random = random;
   const elements = { 'btn-auto-start': {}, 'btn-auto-stop': {}, 'auto-status': {} };
   const context = vm.createContext({
     Math: math,
-    localStorage: { setItem() {} },
+    performance: { now },
+    localStorage: { setItem() { saves++; } },
     document: { addEventListener() {}, getElementById: id => elements[id] },
-    setTimeout(callback) {
+    setTimeout(callback, delay) {
+      delays.push(delay);
       const id = ++nextTimer;
       timers.set(id, callback);
       return id;
@@ -25,24 +29,25 @@ function game({ items = 2, random = () => 0 } = {}) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', `${file}.js`), 'utf8'), context);
   }
   const api = vm.runInContext(`newGame(); ({
-    State, Auto, startAuto, autoResolve, countType, renderAutoStatus, serialize, applySave
+    State, Auto, startAuto, setFastAuto, autoResolve, countType, renderAutoStatus, serialize, applySave
   })`, context);
   let remaining = items;
   api.State.inventory.slots = api.State.inventory.slots.map(slot =>
     slot?.type === 'item' && remaining-- <= 0 ? null : slot);
   api.State.stats.totalItems = items;
-  api.State.config.rates.fill({ success: 50, destroy: 49, degrade: 0 });
+  api.State.config.rates = api.State.config.rates.map(() => ({ success: 50, destroy: 49, degrade: 0 }));
   api.State.auto.target = 1;
   return {
-    ...api, timers, elements,
-    finish() {
-      for (let steps = 0; steps < 200 && api.Auto.running; steps++) {
-        const timer = timers.entries().next().value;
-        assert.ok(timer, 'Running auto alchemy must schedule its next action');
-        const [id, callback] = timer;
-        timers.delete(id);
-        callback();
-      }
+    ...api, timers, elements, delays, get saves() { return saves; },
+    step() {
+      const timer = timers.entries().next().value;
+      assert.ok(timer, 'Running auto alchemy must schedule its next action');
+      const [id, callback] = timer;
+      timers.delete(id);
+      callback();
+    },
+    finish(maxSteps = 200) {
+      for (let steps = 0; steps < maxSteps && api.Auto.running; steps++) this.step();
       assert.equal(api.Auto.running, false, 'Auto alchemy must stop within the test action budget');
     }
   };
@@ -71,6 +76,82 @@ test('limit counts existing totals and completed items, not resets or intermedia
   assert.equal(sim.countType(State.inventory, 'elixir'), 96);
   assert.equal(sim.timers.size, 0);
   assert.equal(rolls.length, 0);
+});
+
+test('fast and timed runs produce identical outcomes, inventory and storage for the same rolls', () => {
+  function run(fast) {
+    let i = 0;
+    const rolls = [0.999, 0.01, 0.75, 0.02, 0.52, 0.565, 0.88, 0.39, 0.21, 0.03];
+    const sim = game({ random: () => rolls[i++ % rolls.length] });
+    const { State } = sim;
+    Object.assign(State.auto, { target: 3, itemLimit: 12, luckyFrom: 1, steadyFrom: 1, refill: true, refillItems: 2 });
+    State.config.rates.forEach(r => { r.degrade = 100; });
+    State.character.premium = true;
+    if (fast) sim.Auto.onLog = message => assert.fail(`Unexpected fast-mode log: ${message}`);
+    sim.setFastAuto(fast);
+    sim.startAuto();
+    sim.finish(1000);
+    const { elapsedMs, resumedAt, ...stats } = State.stats;
+    for (const key of ['itemsDestroyed', 'itemsReachedTarget', 'failures', 'luckyUsed', 'steadyUsed']) assert.ok(stats[key] > 0, key);
+    return JSON.parse(JSON.stringify({ stats, inventory: State.inventory, storage: State.storage, rollsUsed: i }));
+  }
+  assert.deepEqual(run(true), run(false));
+});
+
+test('fast mode yields without action delays and publishes and saves only at checkpoints and stop', () => {
+  const sim = game();
+  const { State, Auto } = sim;
+  Object.assign(State.auto, { itemLimit: 2103, refill: true });
+  sim.setFastAuto(true);
+  const updates = [];
+  Auto.onUpdate = () => updates.push(State.stats.attempts);
+  Auto.onLog = () => assert.fail('Unexpected per-action log');
+  Auto.onProgress = () => assert.fail('Unexpected animation');
+  sim.startAuto();
+  sim.finish();
+  assert.deepEqual(updates, [0, 1000, 2000, 2103]);
+  assert.equal(sim.saves, 3);
+  assert.ok(sim.delays.length > 0 && sim.delays.every(ms => ms === 0));
+  assert.equal(sim.timers.size, 0);
+});
+
+test('switching speed during a pending enhancement preserves the item and rechecks edits between slices', () => {
+  let time = 0;
+  const sim = game({ now: () => time++ });
+  const { State, Auto } = sim;
+  State.auto.refill = true;
+  let progress = 0;
+  Auto.onProgress = () => { progress++; };
+  const stageEnhancement = () => {
+    const previous = progress;
+    for (let i = 0; i < 10 && progress === previous; i++) sim.step();
+    assert.equal(progress, previous + 1);
+  };
+  sim.startAuto();
+  stageEnhancement();
+  assert.equal(State.stats.attempts, 0);
+  sim.setFastAuto(true);
+  assert.equal(sim.timers.size, 1);
+  sim.step();
+  assert.ok(Auto.running && State.stats.attempts > 0 && State.stats.attempts < 1000);
+  const staged = State.inventory.slots[State.alchemy.itemIndex];
+  assert.equal(State.stats.itemsAttempted, State.stats.itemsReachedTarget + Number(staged?.level === 0));
+  assert.equal(sim.countType(State.inventory, 'elixir'), 100 - State.stats.attempts);
+  sim.setFastAuto(false);
+  stageEnhancement();
+  assert.equal(sim.delays.at(-1), State.config.speedMs);
+  sim.setFastAuto(true);
+  const attempts = State.stats.attempts;
+  const elixirs = sim.countType(State.inventory, 'elixir');
+  const errors = [];
+  Auto.onLog = (message, kind) => errors.push([message, kind]);
+  State.config.rates[5].success = 101;
+  sim.step();
+  assert.match(Auto.stopReason, /Invalid base rates/);
+  assert.deepEqual(errors, [[`Session ended: ${Auto.stopReason}`, 'bad']]);
+  assert.equal(State.stats.attempts, attempts);
+  assert.equal(sim.countType(State.inventory, 'elixir'), elixirs);
+  assert.equal(sim.timers.size, 0);
 });
 
 test('auto-refill continues across batches until the item limit, then schedules no further action', () => {

@@ -591,3 +591,22 @@ All 22 unabsorbed durability reductions occurred at +5, below the steady thresho
 The full rate table matched its pre-run snapshot. Buffs, modifiers, Auto Alchemy
 settings, and enhancement time also remained unchanged. Saved rates and statistics
 matched the completed run, and no unfinished inventory items remained.
+
+## Simulation Run 8 - fresh 1,000-item test
+
+One batch, without retuning or retries, using the [Run 6 rate table](#simulation-run-6).
+Auto Alchemy used its built-in 1,000-item limit, target +14, steady x1 from +6,
+lucky x1 from +10, Avatar and Premium on, Job Suit off, and Lucky Powder on every
+attempt. Durability reduction on reset was 100% from +6, as in Run 6.
+
+| Metric | Target | Measured | Difference |
+|---|---:|---:|---:|
+| Steady stones consumed | 1,874 | 1,861 | -0.69% |
+| Lucky stones consumed | 1,513 | 1,485 | -1.85% |
+| Elixirs consumed | 19,245 | 19,158 | -0.45% |
+| Items destroyed | 975 | 974 | -0.10% |
+
+All four results were within 5%. Of the 1,000 items attempted, 974 were
+destroyed and 26 reached +14; none were unfinished. The 19,158 attempts used
+19,158 Lucky Powders. The saved counters matched the final state, and the
+rate table and configuration matched the pre-run snapshot.

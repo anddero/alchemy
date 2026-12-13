@@ -174,10 +174,14 @@
       </div>
 
       <hr class="sep" />
-      <h3 class="section-title">Other</h3>
+      <h3 class="section-title">Timing</h3>
       <div class="form-grid">
         <label>Pause between actions (ms) <input type="number" id="auto-action-delay" min="0" max="10000" value="100" /></label>
+        <label class="check"><input type="checkbox" id="set-fast-auto" aria-describedby="fast-auto-hint" /> Fast Auto Alchemy (pause live views)</label>
       </div>
+      <p class="hint" id="fast-auto-hint">Takes effect immediately. Skip action delays, enhancement animations,
+        and per-action logs. Statistics update every 1,000 enhancement attempts and on stop.
+        Inventory, storage, and alchemy views catch up when you stop or turn this off.</p>
       <p class="hint">
         Every attempt consumes one elixir and one lucky powder. Character buffs are configured on the
         Character tab and the time each step takes comes from the Settings tab.

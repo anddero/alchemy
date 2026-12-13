@@ -84,6 +84,16 @@ Failed attempts and intermediate successes do not count. Without auto-refill, th
 can run out of items or materials sooner; with auto-refill, normal refilling continues until
 the limit is reached (subject to storage space and the auto-store setting).
 
+For large runs, enable **Auto Alchemy → Timing → Fast Auto Alchemy (pause live views)**. This
+saved checkbox takes effect immediately, even during a session. The same auto
+controller uses the same item, stone, refill, and enhancement rules, but runs
+actions in short batches without simulated delays or animations. The browser
+can process **Stop** and settings changes between batches. Per-action logs and
+live alchemy, inventory, and storage updates are skipped. Statistics and the
+saved game update every 1,000 enhancement attempts and at the end, including a
+partial final batch. Stopping or unchecking the box refreshes the views from
+memory; unchecking restores the configured timing. Manual alchemy is unchanged.
+
 ## Layout
 
 - `index.html` — markup for all tabs

@@ -80,6 +80,7 @@ function defaultConfig() {
   return {
     rates: defaultRates(),
     modifiers: defaultModifiers(),
+    fastAuto: false,
     speedMs: 5500,
     inventoryPages: 3,
     storagePages: 5

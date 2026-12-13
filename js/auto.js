@@ -11,13 +11,26 @@ const Auto = {
 };
 
 const RESERVED_MATERIAL_SLOTS = MATERIAL_TYPES.length;
+const FAST_REPORT_ATTEMPTS = 1000;
+const FAST_SLICE_MS = 16;
 
 function autoLog(message, kind) {
+  // Destruction is a routine 'bad' outcome; only surface errors that block the run.
+  if (State.config.fastAuto && (Auto.running || kind !== 'bad')) return;
   if (Auto.onLog) Auto.onLog(message, kind || 'info');
 }
 
 function autoUpdate() {
   if (Auto.onUpdate) Auto.onUpdate();
+}
+
+function setFastAuto(enabled) {
+  State.config.fastAuto = enabled;
+  if (Auto.running) {
+    // Nothing is consumed until resolution; resume from the staged window.
+    clearTimeout(Auto.timer);
+    Auto.timer = setTimeout(autoTick, 0);
+  }
 }
 
 function clearAlchemyWindow() {
@@ -184,21 +197,13 @@ function ensureMaterial(type) {
   return true;
 }
 
-/** Performs the single next action a player would do in the alchemy window. */
-function autoTick() {
-  if (!Auto.running || stopAtAutoItemLimit()) return;
-  const error = rateConfigurationError();
-  if (error) {
-    stopAuto(error, 'bad');
-    return;
-  }
-
+/** Advances one setup step, or returns the consumable ready to resolve. */
+function prepareAutoAction() {
   const target = State.auto.target;
   const item = selectedItem();
 
   if (item && item.level >= target) {
     State.alchemy.itemIndex = null;
-    scheduleNextAction();
     return;
   }
 
@@ -211,11 +216,11 @@ function autoTick() {
           stopAuto('Nothing left to enhance.', 'warn');
           return;
         }
-        if (storeSlot(finished)) scheduleNextAction();
+        storeSlot(finished);
         return;
       }
     }
-    if (pickNextItem()) scheduleNextAction();
+    pickNextItem();
     return;
   }
 
@@ -226,34 +231,74 @@ function autoTick() {
     if (!ensureMaterial(wanted)) return;
     State.alchemy.consumable = wanted;
     State.alchemy.powder = false;
-    scheduleNextAction();
     return;
   }
 
   if (!stone && !State.alchemy.powder) {
     if (!ensureMaterial('powder')) return;
     State.alchemy.powder = true;
-    scheduleNextAction();
     return;
   }
 
+  return wanted;
+}
+
+function autoTick() {
+  if (!Auto.running || stopAtAutoItemLimit()) return;
+  const error = rateConfigurationError();
+  if (error) {
+    stopAuto(error, 'bad');
+    return;
+  }
+  if (State.config.fastAuto) {
+    runFastBatch();
+    return;
+  }
+
+  const action = prepareAutoAction();
+  if (!Auto.running) return;
+  if (!action) {
+    scheduleNextAction();
+    return;
+  }
   autoUpdate();
   const duration = Math.max(1, State.config.speedMs);
   if (Auto.onProgress) Auto.onProgress(duration);
-  Auto.timer = setTimeout(() => autoResolve(stone), duration);
+  Auto.timer = setTimeout(() => {
+    autoResolve(action);
+    if (Auto.running) scheduleNextAction();
+  }, duration);
 }
 
-function autoResolve(stone) {
+function runFastBatch() {
+  const reportAt = State.stats.attempts + FAST_REPORT_ATTEMPTS - State.stats.attempts % FAST_REPORT_ATTEMPTS;
+  const deadline = performance.now() + FAST_SLICE_MS;
+  // autoTick validated all combinations. No UI edits can interleave until we yield.
+  const rates = [0, 1].map(lucky => {
+    const ctx = itemContext({ lucky }, State.character);
+    return State.config.rates.map((_, level) => computeChances(level, ctx));
+  });
+  do {
+    const action = prepareAutoAction();
+    if (action) autoResolve(action, rates);
+  } while (Auto.running && State.stats.attempts < reportAt && performance.now() < deadline);
+  if (!Auto.running) return;
+  if (State.stats.attempts === reportAt) {
+    saveState();
+    autoUpdate();
+  }
+  Auto.timer = setTimeout(autoTick, 0);
+}
+
+function autoResolve(action, batchRates) {
   if (!Auto.running || stopAtAutoItemLimit()) return;
 
   const item = selectedItem();
-  if (!item) {
-    scheduleNextAction();
-    return;
-  }
+  if (!item) return;
 
+  const stone = action === 'elixir' ? null : action;
   if (stone) {
-    const error = rateConfigurationError();
+    const error = !batchRates && rateConfigurationError();
     if (error) {
       stopAuto(error, 'bad');
       return;
@@ -264,7 +309,8 @@ function autoResolve(stone) {
         `(lucky ${item.lucky || 0}, steady ${Number(item.steady) || 0}).`, 'info');
     }
   } else {
-    const result = performAttempt(State.inventory, item, State.character);
+    const chances = batchRates?.[Number(item.lucky > 0)][item.level];
+    const result = performAttempt(State.inventory, item, State.character, chances);
     if (!result || result.error) {
       stopAuto(result?.error || 'Attempt could not be performed.', 'bad');
       return;
@@ -295,6 +341,5 @@ function autoResolve(stone) {
   State.alchemy.consumable = null;
   State.alchemy.powder = false;
   if (stopAtAutoItemLimit()) return;
-  saveState();
-  scheduleNextAction();
+  if (!batchRates) saveState();
 }

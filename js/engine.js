@@ -201,11 +201,11 @@ function rollOutcome(chances) {
  * would have reduced the durability.
  * Returns an outcome, { error } for invalid chances, or null if the attempt is unavailable.
  */
-function performAttempt(container, item, character) {
+function performAttempt(container, item, character, validatedChances) {
   if (item.level >= MAX_LEVEL) return null;
   const level = item.level;
   const luckyStacks = item.lucky || 0;
-  const { chances, error } = attemptRates(item, character);
+  const { chances, error } = validatedChances ? { chances: validatedChances } : attemptRates(item, character);
   if (error) return { error };
   if (missingAttemptMaterials(container).length) return null;
   removeItems(container, makeSpec('elixir'), 1);

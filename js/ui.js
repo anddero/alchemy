@@ -4,6 +4,16 @@ const $ = id => document.getElementById(id);
 
 const UIState = { invPage: 0, stoPage: 0 };
 let manualBusy = false;
+let cancelAutoProgress;
+
+function clearAutoProgress() {
+  cancelAutoProgress?.();
+  cancelAutoProgress = null;
+}
+
+function liveViewsPaused() {
+  return Auto.running && State.config.fastAuto;
+}
 
 /* ---------------- tabs ---------------- */
 
@@ -195,6 +205,7 @@ function transferSlot(from, to, slot) {
 }
 
 function renderInventory() {
+  if (liveViewsPaused()) return;
   const pages = containerPages(State.inventory);
   UIState.invPage = clamp(UIState.invPage, 0, pages - 1);
 
@@ -214,6 +225,7 @@ function renderInventory() {
 }
 
 function renderStorage() {
+  if (liveViewsPaused()) return;
   const pages = containerPages(State.storage);
   UIState.stoPage = clamp(UIState.stoPage, 0, pages - 1);
   renderPager('sto-pager', pages, UIState.stoPage, p => { UIState.stoPage = p; });
@@ -277,6 +289,7 @@ function formatRate(rate) {
 }
 
 function renderAlchemy() {
+  if (liveViewsPaused()) return;
   const item = alchemyItem();
   const a = State.alchemy;
 
@@ -389,19 +402,24 @@ function animateProgress(duration, done) {
     const ratio = Math.min(1, (now - started) / duration);
     bar.style.width = (ratio * 100).toFixed(1) + '%';
     if (ratio < 1) {
-      requestAnimationFrame(tick);
+      frame = requestAnimationFrame(tick);
       return;
     }
     bar.style.width = '0%';
     if (done) done();
   };
-  requestAnimationFrame(tick);
+  let frame = requestAnimationFrame(tick);
+  return () => {
+    cancelAnimationFrame(frame);
+    bar.style.width = '0%';
+  };
 }
 
 /** Runs the progress bar for a manual action and then resolves it. */
 function runWithProgress(done) {
   manualBusy = true;
   renderAlchemy();
+  renderAutoStatus();
   animateProgress(Math.max(1, State.config.speedMs), () => {
     manualBusy = false;
     done();
@@ -742,7 +760,7 @@ function bindAutoInputs() {
 function renderAutoStatus() {
   const error = rateConfigurationError();
   const limitReason = autoItemLimitReason();
-  $('btn-auto-start').disabled = Auto.running || !!error || !!limitReason;
+  $('btn-auto-start').disabled = manualBusy || Auto.running || !!error || !!limitReason;
   $('btn-auto-stop').disabled = !Auto.running;
   const status = $('auto-status');
   if (error) {
@@ -754,7 +772,7 @@ function renderAutoStatus() {
   } else if (Auto.running) {
     const item = selectedItem();
     status.className = 'result good';
-    status.textContent = item
+    status.textContent = State.config.fastAuto ? 'Running in fast mode.' : item
       ? `Running - working on an item at +${item.level}` +
         `${item.lucky ? ` (lucky ${item.lucky})` : ''}` +
         `${item.steady ? ` (steady ${Number(item.steady)})` : ''}` +
@@ -805,6 +823,7 @@ function renderSettings() {
   $('set-inv-pages').value = State.config.inventoryPages;
   $('set-sto-pages').value = State.config.storagePages;
   $('set-speed').value = State.config.speedMs;
+  $('set-fast-auto').checked = State.config.fastAuto;
 }
 
 function applySettings() {
@@ -934,6 +953,12 @@ function initEvents() {
   });
 
   $('btn-save-settings').addEventListener('click', applySettings);
+  $('set-fast-auto').addEventListener('change', event => {
+    clearAutoProgress();
+    setFastAuto(event.target.checked);
+    renderAll();
+    saveState();
+  });
 
   $('btn-export').addEventListener('click', () => {
     $('save-data').value = JSON.stringify(serialize(), null, 2);
@@ -987,6 +1012,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderLog();
 
   Auto.onUpdate = () => {
+    if (!Auto.running) clearAutoProgress();
     renderInventory();
     renderStorage();
     renderAlchemy();
@@ -994,8 +1020,11 @@ document.addEventListener('DOMContentLoaded', () => {
     renderAutoStatus();
   };
   Auto.onLog = appendLog;
-  Auto.onProgress = duration => animateProgress(duration);
+  Auto.onProgress = duration => {
+    clearAutoProgress();
+    cancelAutoProgress = animateProgress(duration);
+  };
 
   renderAll();
-  setInterval(renderStats, 1000);
+  setInterval(() => { if (!liveViewsPaused()) renderStats(); }, 1000);
 });
