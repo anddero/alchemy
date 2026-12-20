@@ -100,6 +100,16 @@ saved game update every 1,000 enhancement attempts and at the end, including a
 partial final batch. Stopping or unchecking the box refreshes the views from
 memory; unchecking restores the configured timing. Manual alchemy is unchanged.
 
+## Parsing a bot log
+
+`node tools/parse-sbot-alchemy-log.cjs [rawlog.txt] [-o alchemy-table.csv]` turns an SBot AutoAlchemy log
+into a CSV table with one row per action (Current plus, Action, Outcome, New plus, Steady consumed) and checks
+that every alchemy attempt line in the log ended up in the table. Elixir success is +1, fail resets
+to +0, vanish destroys the item, Lucky/Steady never change the plus, and the plus of a newly chosen item is
+taken from the first Elixir success the log shows for it. Cells the log cannot reveal are left empty.
+Steady consumed is Yes on an Elixir attempt when the log shows the item's Steady being used up by it.
+Without `-o` the table is written to `alchemy-table.csv` next to the log.
+
 ## Layout
 
 - `index.html` — markup for all tabs
@@ -110,3 +120,4 @@ memory; unchecking restores the configured timing. Manual alchemy is unchanged.
 - `js/engine.js` — chance calculation, stone application and enhancement attempts
 - `js/auto.js` — automatic alchemy session driver
 - `js/ui.js` — rendering and event wiring
+- `tools/parse-sbot-alchemy-log.cjs` — command-line parser for SBot alchemy logs (see above)
