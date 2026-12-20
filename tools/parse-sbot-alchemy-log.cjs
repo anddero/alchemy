@@ -6,6 +6,9 @@
 //
 // Usage: node tools/parse-sbot-alchemy-log.cjs [rawlog.txt] [-o alchemy-table.csv]
 //
+// Next to the table it writes a summary (alchemy-table-summary.csv): every distinct table row once, with a
+// Count column telling how often it occurs.
+//
 // Rules applied to the log:
 // - "Alchemy success! Plus: N" is an Elixir success: current N-1, new N (the line may or may not carry the
 //   "AutoAlchemy:" prefix, e.g. after a timeout retry).
@@ -171,10 +174,25 @@ function verifyLog(text, result) {
 
 const HEADER = 'Current plus,Action,Outcome,New plus,Steady consumed';
 
+const toCsvLine = row =>
+  [row.current ?? '', row.action, row.outcome, row.next ?? '', row.steadyConsumed ? 'Yes' : 'No'].join(',');
+
 function formatCsv(rows) {
-  const lines = rows.map(row =>
-    [row.current ?? '', row.action, row.outcome, row.next ?? '', row.steadyConsumed ? 'Yes' : 'No'].join(','));
-  return `${[HEADER, ...lines].join('\n')}\n`;
+  return `${[HEADER, ...rows.map(toCsvLine)].join('\n')}\n`;
+}
+
+// Distinct table rows with the number of times each occurs, in natural (numeric-aware) order.
+function summarize(rows) {
+  const counts = new Map();
+  for (const row of rows) {
+    const line = toCsvLine(row);
+    counts.set(line, (counts.get(line) ?? 0) + 1);
+  }
+  return [...counts].sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }));
+}
+
+function formatSummaryCsv(summary) {
+  return `${[`${HEADER},Count`, ...summary.map(([line, count]) => `${line},${count}`)].join('\n')}\n`;
 }
 
 function parseArgs(argv) {
@@ -194,14 +212,20 @@ function main(argv) {
   const options = parseArgs(argv);
   if (options.help) {
     console.log('Usage: node tools/parse-sbot-alchemy-log.cjs [rawlog.txt] [-o alchemy-table.csv]');
+    console.log('Also writes the per-row counts next to the table, e.g. alchemy-table-summary.csv.');
     return 0;
   }
   const text = fs.readFileSync(options.input, 'utf8');
   const result = parseLog(text);
   const report = verifyLog(text, result);
+  const summary = summarize(result.rows);
+  const { dir, name, ext } = path.parse(options.output);
+  const summaryOutput = path.join(dir, `${name}-summary${ext}`);
   fs.writeFileSync(options.output, formatCsv(result.rows));
+  fs.writeFileSync(summaryOutput, formatSummaryCsv(summary));
 
   console.log(`Wrote ${result.rows.length} rows to ${options.output}`);
+  console.log(`Wrote ${summary.length} unique rows with counts to ${summaryOutput}`);
   console.log('\nLog lines vs table rows:');
   for (const check of report.checks) {
     console.log(`  ${check.ok ? 'OK  ' : 'FAIL'} ${check.name.padEnd(32)} log ${String(check.inLog).padStart(6)}  table ${String(check.inTable).padStart(6)}`);
@@ -226,4 +250,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { parseLog, verifyLog, formatCsv };
+module.exports = { parseLog, verifyLog, formatCsv, summarize, formatSummaryCsv };

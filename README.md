@@ -108,7 +108,9 @@ that every alchemy attempt line in the log ended up in the table. Elixir success
 to +0, vanish destroys the item, Lucky/Steady never change the plus, and the plus of a newly chosen item is
 taken from the first Elixir success the log shows for it. Cells the log cannot reveal are left empty.
 Steady consumed is Yes on an Elixir attempt when the log shows the item's Steady being used up by it.
-Without `-o` the table is written to `alchemy-table.csv` next to the log.
+Without `-o` the table is written to `alchemy-table.csv` next to the log. Next to the table it also writes
+`alchemy-table-summary.csv` (the name follows `-o`, e.g. `table.csv` gives `table-summary.csv`): every distinct
+row once, with a Count column telling how often it occurs.
 
 ## Layout
 
