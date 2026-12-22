@@ -1,9 +1,9 @@
 # Steady on +5, Lucky on +9: 10,000-item calibration
 
-**Run 11 meets all four targets within 5% and is the current default.** Of
-10,000 fresh items, 9,806 vanished and 194 reached +14. No item lost durability in any run.
-Run 10 was the first trial within 10%. The [earlier calibration](./simulation-results.md)
-used the stones one level later.
+**Run 11 is the historical calibration; Trial 9 in the real-game adjustment below is
+the current default.** Run 11 used 10,000 fresh items, of which 9,806 vanished and 194
+reached +14. No item lost durability in any run. Run 10 was the first trial within 10%.
+The [earlier calibration](./simulation-results.md) used the stones one level later.
 
 | Metric | Target per 10,000 | Run 10 | Run 10 diff. | Run 11 | Run 11 diff. |
 |---|---:|---:|---:|---:|---:|
@@ -12,7 +12,7 @@ used the stones one level later.
 | Elixirs | 192,450 | 187,074 | -2.79% | 187,074 | -2.79% |
 | Items destroyed | 9,750 | 9,806 | +0.57% | 9,806 | +0.57% |
 
-## Winning settings (Run 11)
+## Run 11 settings (historical)
 
 Auto Alchemy: target +14; maintain one steady on items **already at +5** (before
 attempting +6) and one lucky on items **already at +9** (before attempting +10).
@@ -161,3 +161,75 @@ Two extra 10,000-item checks with other seeds and the Run 11 rates, not tuned on
 |---:|---:|---:|---:|---:|---:|
 | 1 | 15,101 (-0.19%) | 18,433 (-1.64%) | 186,356 (-3.17%) | 9,773 (+0.24%) | 227 |
 | 424242 | 15,357 (+1.50%) | 18,531 (-1.12%) | 188,037 (-2.29%) | 9,800 (+0.51%) | 200 |
+
+## Real-game rate adjustment
+
+The following fixed-rate trials compare the supplied real-game observations with
+the defaults while keeping the four global targets within 3% where possible.
+Each run used 10,000 fresh items, target +14, Avatar and Premium on, Steady from
+current +5, Lucky from current +9, Lucky Powder on every attempt, auto-refill,
+Fast Auto, and the same PRNG seed `20261213`. Rates were not changed during a run.
+UI rows +1 through +5 stayed at 100% success / 0% vanish / 0% Red throughout.
+In the rate vectors below, each entry is `success/vanish` for UI rows +6 through
++14 in order; rows +15 through +22 retained their Run 11 success/vanish values.
+The Red vector is ordered as UI rows `+6 / +7 / +8 / +9–+12 / +13–+22`.
+
+The targets per 10,000 were 15,130 Lucky Stones, 18,740 Steady Stones, 192,450
+elixirs, and 9,750 destroyed items. Their integer ±3% bands (with destruction
+capped at the 10,000-item limit) were 14,677–15,583; 18,178–19,302;
+186,677–198,223; and 9,458–10,000, respectively. All runs used exactly 10,000
+items attempted, and powders used equaled elixirs used. Items reaching +14 are
+also recorded but were not a separately constrained fifth target.
+
+| Trial | Base success/vanish, UI rows +6…+14 | Red vector | Destroyed | Reached +14 | Elixirs | Lucky | Steady |
+|---:|---|---|---:|---:|---:|---:|---:|
+| 0 (Run 11 baseline) | 76/20, 66/24, 57/27, 49/30, 43/34, 39/37, 34/40, 27/44, 17/48 | 70/70/70/80/90 | 9,806 | 194 | 187,074 | 14,997 | 18,481 |
+| 1 | 76/20, 67/24, 58/27, 48/30, 42/34, 38/37, 33/40, 28/44, 18/48 | 70/70/70/80/90 | 9,813 | 187 | 187,931 | 14,889 | 18,542 |
+| 2 | 76/19, 67/23, 58/26, 48/31, 42/35, 38/38, 33/41, 28/44, 18/48 | 65/75/85/85/95 | 9,800 | 200 | 193,327 | 15,327 | 19,710 |
+| 3 | 76/19, 68/23, 59/26, 48/31, 42/35, 38/38, 33/41, 28/44, 18/48 | 65/70/70/80/90 | 9,805 | 195 | 191,027 | 15,442 | 18,647 |
+| 4 | 76/18, 69/22, 60/25, 47/32, 41/36, 37/39, 32/42, 29/43, 19/47 | 65/70/70/80/90 | 9,803 | 197 | 197,177 | 15,809 | 19,105 |
+| 5 | 76/18, 69/22, 60/25, 47/34, 41/36, 37/39, 32/42, 29/43, 19/47 | 65/70/70/80/90 | 9,806 | 194 | 192,409 | 15,450 | 18,716 |
+| 6 | same as Trial 5 | 60/75/75/80/90 | 9,806 | 194 | 192,409 | 15,450 | 18,863 |
+| 7 | same as Trial 5 | 59/76/76/81/91 | 9,806 | 194 | 192,409 | 15,450 | 18,941 |
+| 8 | same as Trial 5 | 57/78/78/83/93 | 9,806 | 194 | 192,409 | 15,450 | 19,118 |
+| 9 (selected) | same as Trial 5 | 56/79/79/84/94 | 9,806 | 194 | 192,409 | 15,450 | 19,206 |
+| 10 (not selected) | same as Trial 5 | 55/80/80/85/95 | 9,806 | 194 | 192,409 | 15,450 | 19,300 |
+
+Trials 2 and 4 exceeded the ±3% Lucky or Steady upper bound; Trial 10's Steady
+count was only two stones below the upper bound. Trial 9 was selected to retain
+more margin while moving the Red schedule another point toward the observed
+per-level failure/Steady-consumption behavior. Its four global metrics are all
+within 3%: Lucky +2.12%, Steady +2.49%, elixirs -0.02%, and destroyed items +0.57%.
+
+The selected defaults are UI rows +1…+5 at `100/0/0`, then the following
+`success/vanish/Red` values:
+
+| UI row | +6 | +7 | +8 | +9 | +10 | +11 | +12 | +13 | +14 | +15…+22 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Success/vanish | 76/18 | 69/22 | 60/25 | 47/34 | 41/36 | 37/39 | 32/42 | 29/43 | 19/47 | 8/56, 6/63, 3/70, 1/77, 0/84, 0/91, 0/98, 0/99 |
+| Red | 56 | 79 | 79 | 84 | 84 | 84 | 84 | 94 | 94 | 94 |
+
+With Avatar and Premium on, and Lucky active from current +9, these are the
+effective `success/reset/vanish` percentages beside the supplied real-game
+observations:
+
+| UI row | Effective rates | Observed rates | Observed attempts |
+|---:|---:|---:|---:|
+| +5 | 100/0/0 | 91.2/8.8/0 | 1,429 |
+| +6 | 90/6/4 | 90.3/5.3/4.4 | 1,304 |
+| +7 | 83/9/8 | 90.6/5.0/4.4 | 1,178 |
+| +8 | 74/11/15 | 91.6/3.7/4.7 | 1,067 |
+| +9 | 61/19/20 | 49.2/25.3/25.5 | 977 |
+| +10 | 59/23/18 | 55.7/23.9/20.4 | 481 |
+| +11 | 55/24/21 | 48.1/27.6/24.3 | 268 |
+| +12 | 50/26/24 | 45.7/26.4/27.9 | 129 |
+| +13 | 47/28/25 | 53.2/25.8/21.0 | 62 |
+| +14 | 37/34/29 | 65.7/14.3/20.0 | 35 |
+
+The data supplied for individual levels are not fully sequential (some outcome
+totals do not equal the prior row's successes), and several later rows have small
+sample counts. The monotone success/vanish constraints also prevent matching
+every observed per-level rate independently. The selected schedule therefore
+makes incremental changes, preserves valid progression, and prioritizes the
+global targets over isolated row fits. The +4 to +5 row remains guaranteed at
+100% as previously required, despite the capture's failures there.
