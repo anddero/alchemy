@@ -15,7 +15,7 @@ function game(elements = {}, localStorage = { setItem() {} }) {
   return vm.runInContext(`newGame(); ({
     State, Auto, baseChances, rateErrors, rateConfigurationError, computeRates, computeChances,
     performAttempt, startAuto, autoResolve, countType, renderCalcTable, validateRatesTable,
-    enhanceAvailability, applySelectedStone, recordAttempt, renderStats, applySave, serialize, loadState
+    enhanceAvailability, applySelectedStone, recordAttempt, renderStats, applySave, serialize, loadState, resetState
   })`, context);
 }
 
@@ -64,6 +64,28 @@ test('current saves round-trip statistics, slot positions and unfinished rate ed
   assert.equal(State.inventory.slots[5].counted, true);
   assert.equal(State.config.rates[0].success, '');
   assert.equal(State.config.modifiers.avatar.success, -1.5);
+});
+
+test('reset restores defaults without adding the first-visit kit or counting any items', () => {
+  const { State, resetState, serialize, applySave } = game();
+  const expected = JSON.parse(JSON.stringify(serialize()));
+  expected.inventory.slots.fill(null);
+  expected.stats.totalItems = 0;
+
+  State.config.rates[0].success = '';
+  State.config.modifiers.avatar.success = 99;
+  State.config.fastAuto = true;
+  State.auto.itemLimit = 10;
+  State.character.premium = true;
+  State.storage.slots[0] = State.inventory.slots[0];
+  State.alchemy.itemIndex = 4;
+  State.log.push({ time: '12:00:00', message: 'Old session', kind: 'info' });
+  State.stats.attempts = 10;
+
+  resetState();
+  const reset = JSON.parse(JSON.stringify(serialize()));
+  assert.deepEqual(reset, expected);
+  assert.equal(applySave(reset), true);
 });
 
 test('incompatible imports leave the active game untouched and incompatible stored saves are discarded', () => {

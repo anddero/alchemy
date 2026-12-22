@@ -227,7 +227,7 @@ function applySaveText(raw) {
   }
 }
 
-function newGame() {
+function resetState() {
   State.config = defaultConfig();
   State.auto = defaultAutoConfig();
   State.character = defaultCharacter();
@@ -236,13 +236,26 @@ function newGame() {
   State.alchemy = { itemIndex: null, consumable: null, powder: false };
   State.log = [];
   State.stats = emptyStats();
+}
 
+function newGame() {
+  resetState();
   // A small starting kit so the simulator is usable right away.
   addItems(State.inventory, makeSpec('elixir'), 100);
   addItems(State.inventory, makeSpec('powder'), 100);
   addItems(State.inventory, makeSpec('lucky'), 100);
   addItems(State.inventory, makeSpec('steady'), 100);
   State.stats.totalItems = addItems(State.inventory, makeSpec('item'), 20);
+}
+
+function clearSavedState() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+    return true;
+  } catch (err) {
+    console.warn('Could not remove saved state', err);
+    return false;
+  }
 }
 
 function loadState() {
@@ -256,11 +269,7 @@ function loadState() {
   if (raw !== null) {
     if (applySaveText(raw)) return;
     console.warn('Invalid or incompatible save, starting fresh.');
-    try {
-      localStorage.removeItem(SAVE_KEY);
-    } catch (err) {
-      console.warn('Could not remove invalid save', err);
-    }
+    clearSavedState();
   }
   newGame();
 }

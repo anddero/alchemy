@@ -10,6 +10,11 @@ Open `index.html` in a browser. No build step, no server required. The whole sta
 Only the current save format is supported. An incompatible browser save is discarded
 on startup. Importing an incompatible save shows an error and leaves the active game unchanged.
 
+Use **Reset everything** in the top bar to start a clean run. After confirmation, it stops
+manual and automatic alchemy, removes the simulator's local save, clears the log and statistics,
+and restores default rates, modifiers, buffs and settings. Unlike a first visit, a reset leaves
+inventory and storage empty. Use **Settings → Export save** and copy the JSON first to keep a backup.
+
 ## Alchemy window
 
 1. Click an item in the inventory — it is shown in the alchemy window and stays in its slot.

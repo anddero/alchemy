@@ -82,11 +82,16 @@ function refillInventoryWithItems() {
   return addItems(State.inventory, makeSpec('item', 0, false, 0, 0), wanted);
 }
 
-function stopAuto(reason, kind) {
-  if (!Auto.running && !reason) return;
+function cancelAuto() {
   Auto.running = false;
   if (Auto.timer) clearTimeout(Auto.timer);
   Auto.timer = null;
+  Auto.stopReason = '';
+}
+
+function stopAuto(reason, kind) {
+  if (!Auto.running && !reason) return;
+  cancelAuto();
   Auto.stopReason = reason || 'Stopped.';
   State.alchemy.consumable = null;  State.alchemy.powder = false;
 

@@ -39,6 +39,7 @@ h3 { font-size: 13px; margin: 16px 0 6px; color: var(--muted); }
 }
 
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+#btn-reset-all { margin-left: auto; }
 
 .tab {
   background: transparent;

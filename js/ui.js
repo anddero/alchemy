@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 
 const UIState = { invPage: 0, stoPage: 0 };
-let manualBusy = false;
+let cancelManualProgress;
 let cancelAutoProgress;
 
 function clearAutoProgress() {
@@ -258,7 +258,7 @@ function renderAlchemySlot(id, slot, placeholder) {
 function enhanceAvailability(rateError) {
   const item = alchemyItem();
   const a = State.alchemy;
-  if (!item || manualBusy || Auto.running) return { ok: false };
+  if (!item || cancelManualProgress || Auto.running) return { ok: false };
   if (rateError) return { ok: false, reason: rateError };
 
   if (a.consumable === 'lucky' || a.consumable === 'steady') {
@@ -417,16 +417,15 @@ function animateProgress(duration, done) {
 
 /** Runs the progress bar for a manual action and then resolves it. */
 function runWithProgress(done) {
-  manualBusy = true;
-  renderAlchemy();
-  renderAutoStatus();
-  animateProgress(Math.max(1, State.config.speedMs), () => {
-    manualBusy = false;
+  cancelManualProgress = animateProgress(Math.max(1, State.config.speedMs), () => {
+    cancelManualProgress = null;
     done();
     hideTooltip();
     renderAll();
     saveState();
   });
+  renderAlchemy();
+  renderAutoStatus();
 }
 
 function enhance() {
@@ -752,7 +751,7 @@ function bindAutoInputs() {
     if (kind === 'bool') el.checked = !!State.auto[key];
     else el.value = State.auto[key];
 
-    el.addEventListener('change', () => {
+    el.onchange = () => {
       if (kind === 'bool') {
         State.auto[key] = el.checked;
       } else {
@@ -765,7 +764,7 @@ function bindAutoInputs() {
       saveState();
       renderAutoStoneTiming();
       if (key === 'itemLimit') renderAutoStatus();
-    });
+    };
   });
   renderAutoStoneTiming();
 }
@@ -773,7 +772,7 @@ function bindAutoInputs() {
 function renderAutoStatus() {
   const error = rateConfigurationError();
   const limitReason = autoItemLimitReason();
-  $('btn-auto-start').disabled = manualBusy || Auto.running || !!error || !!limitReason;
+  $('btn-auto-start').disabled = !!cancelManualProgress || Auto.running || !!error || !!limitReason;
   $('btn-auto-stop').disabled = !Auto.running;
   const status = $('auto-status');
   if (error) {
@@ -860,6 +859,44 @@ function renderAll() {
   renderCharacter();
   renderStats();
   renderAutoStatus();
+}
+
+function renderGame() {
+  bindAutoInputs();
+  renderRatesTable();
+  renderModifiersTable();
+  renderCalcTable();
+  renderSettings();
+  renderLog();
+  renderAll();
+}
+
+function resetEverything() {
+  if (!confirm('Reset everything? This cannot be undone.\n\n' +
+    'This stops alchemy, empties inventory and storage, clears statistics, logs and the local save, ' +
+    'and restores default rates, buffs and settings.')) return;
+
+  cancelAuto();
+  clearAutoProgress();
+  cancelManualProgress?.();
+  cancelManualProgress = null;
+  resetState();
+  statsResume(State.stats);
+
+  UIState.invPage = UIState.stoPage = 0;
+  hideTooltip();
+  $('alchemy-result').textContent = '';
+  $('add-result').textContent = '';
+  $('save-data').value = '';
+  document.querySelectorAll('#tab-inventory input').forEach(input => {
+    if (input.type === 'checkbox') input.checked = input.defaultChecked;
+    else input.value = input.defaultValue;
+  });
+  document.querySelectorAll('#tab-inventory select').forEach(select => { select.selectedIndex = 0; });
+  $('calc-filters').replaceChildren();
+  $('calc-show-red').checked = $('calc-show-red').defaultChecked;
+  renderGame();
+  if (!clearSavedState()) alert('The simulator was reset, but the local save could not be removed.');
 }
 
 /* ---------------- wiring ---------------- */
@@ -982,30 +1019,11 @@ function initEvents() {
       alert('Invalid save data. Only the current save format is supported.');
       return;
     }
-    renderRatesTable();
-    renderModifiersTable();
-    renderCalcTable();
-    renderSettings();
-    bindAutoInputs();
-    renderLog();
-    renderAll();
+    renderGame();
     saveState();
   });
 
-  $('btn-reset-all').addEventListener('click', () => {
-    if (!confirm('Reset the whole simulator?')) return;
-    stopAuto('Reset.', 'warn');
-    newGame();
-    statsResume(State.stats);
-    renderRatesTable();
-    renderModifiersTable();
-    renderCalcTable();
-    renderSettings();
-    bindAutoInputs();
-    renderLog();
-    renderAll();
-    saveState();
-  });
+  $('btn-reset-all').addEventListener('click', resetEverything);
 
   window.addEventListener('beforeunload', saveState);
 }
@@ -1015,12 +1033,6 @@ document.addEventListener('DOMContentLoaded', () => {
   statsResume(State.stats);
   initTabs();
   initEvents();
-  bindAutoInputs();
-  renderRatesTable();
-  renderModifiersTable();
-  renderCalcTable();
-  renderSettings();
-  renderLog();
 
   Auto.onUpdate = () => {
     if (!Auto.running) clearAutoProgress();
@@ -1036,6 +1048,6 @@ document.addEventListener('DOMContentLoaded', () => {
     cancelAutoProgress = animateProgress(duration);
   };
 
-  renderAll();
+  renderGame();
   setInterval(() => { if (!liveViewsPaused()) renderStats(); }, 1000);
 });
