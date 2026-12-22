@@ -86,6 +86,11 @@ the target, and the inventory is refilled with fresh +0 items. Full per-session 
 per-level breakdown are collected, plus a live log. The alchemy tab has the same statistics for
 manual play with start / pause / reset recording controls.
 
+Per level, **Red** counts durability losses and **Red prevention** counts losses absorbed by
+Steady. Success, failure (reset), and destruction rates use all attempts at that level.
+**Red Rate** and **Red Prevention Rate** use only failures and show 0.0% when there are none. Older saves
+start with zero recorded preventions; reset stats for a fresh comparison.
+
 **Limit to (items)** stops auto alchemy when the statistics totals for vanished items plus
 items that reached the target reach the limit. Existing statistics count, including across
 stops and restarts; use **Reset stats** to start counting afresh. The default, **0**, is unlimited.

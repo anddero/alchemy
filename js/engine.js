@@ -252,7 +252,7 @@ function recordAttempt(stats, level, result) {
   stats.powdersUsed += result.consumed.powder;
 
   const bucket = stats.levels[level] || (stats.levels[level] = {
-    attempts: 0, successes: 0, failures: 0, destructions: 0, degradations: 0
+    attempts: 0, successes: 0, failures: 0, destructions: 0, degradations: 0, absorbed: 0
   });
   bucket.attempts++;
 
@@ -269,6 +269,8 @@ function recordAttempt(stats, level, result) {
     if (result.degraded) {
       stats.degradations++;
       bucket.degradations++;
+    } else if (result.absorbed) {
+      bucket.absorbed++;
     }
   }
 }

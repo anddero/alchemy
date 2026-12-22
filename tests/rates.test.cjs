@@ -15,11 +15,48 @@ function game(elements = {}) {
   return vm.runInContext(`newGame(); ({
     State, Auto, baseChances, rateErrors, rateConfigurationError, computeRates, computeChances,
     performAttempt, startAuto, autoResolve, countType, renderCalcTable, validateRatesTable,
-    enhanceAvailability, applySelectedStone
+    enhanceAvailability, applySelectedStone, recordAttempt, renderStats, applySave
   })`, context);
 }
 
 const row = (success, destroy, degrade = 0) => ({ success, destroy, degrade });
+
+test('per-level Red and Red Prevention rates use failures, while outcome rates use attempts', () => {
+  const table = {};
+  const { State, performAttempt, recordAttempt, renderStats } = game({ 'stats-block': {}, 'stats-levels': table });
+  function attempt(level, chances, steady = 0) {
+    const result = performAttempt(State.inventory, { level, steady }, State.character, chances);
+    recordAttempt(State.stats, result.level, result);
+  }
+  attempt(0, row(100, 0), 1);
+  attempt(5, row(100, 0));
+  attempt(5, row(100, 0));
+  attempt(5, row(0, 100));
+  attempt(5, row(0, 0), 1);
+  attempt(5, row(0, 0, 100));
+  attempt(5, row(0, 0, 100), 1);
+  attempt(5, row(0, 0, 100), 1);
+  renderStats();
+
+  const rows = Array.from(table.innerHTML.matchAll(/<tr>(.*?)<\/tr>/g), match =>
+    Array.from(match[1].matchAll(/<t[hd][^>]*>(.*?)<\/t[hd]>/g), cell => cell[1]));
+  assert.deepEqual(rows, [
+    ['Attempted level', 'Attempts', 'Success', 'Fail', 'Destroyed', 'Red', 'Red prevention',
+      'Success Rate', 'Failure Rate', 'Destruction Rate', 'Red Rate', 'Red Prevention Rate'],
+    ['+1', '1', '1', '0', '0', '0', '0', '100.0%', '0.0%', '0.0%', '0.0%', '0.0%'],
+    ['+6', '7', '2', '4', '1', '1', '2', '28.6%', '57.1%', '14.3%', '25.0%', '50.0%']
+  ]);
+});
+
+test('older level statistics start counting preventions without losing saved counts', () => {
+  const { State, applySave, recordAttempt } = game();
+  const bucket = { attempts: 1, successes: 0, failures: 1, destructions: 0, degradations: 0 };
+  applySave({ stats: { levels: { 5: bucket, 6: { ...bucket, absorbed: 1 } } } });
+  recordAttempt(State.stats, 5, { outcome: 'fail', absorbed: true, consumed: { elixir: 1, powder: 1 } });
+  assert.equal(State.stats.levels[5].absorbed, 1);
+  assert.equal(State.stats.levels[5].failures, 2);
+  assert.equal(State.stats.levels[6].absorbed, 1);
+});
 
 test('default base rates match the real-game-adjusted +5 steady and +9 lucky simulation', () => {
   const { State, rateConfigurationError, computeChances } = game();

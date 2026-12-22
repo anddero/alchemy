@@ -185,6 +185,9 @@ function applySave(data) {
   State.alchemy = Object.assign({ itemIndex: null, consumable: null, powder: false }, data.alchemy);
   State.log = Array.isArray(data.log) ? data.log.slice(-MAX_LOG_LINES) : [];
   State.stats = Object.assign(emptyStats(), data.stats);
+  for (const bucket of Object.values(State.stats.levels)) {
+    bucket.absorbed ??= 0;
+  }
   State.stats.resumedAt = null;
   return true;
 }

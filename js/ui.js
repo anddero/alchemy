@@ -706,16 +706,21 @@ function renderStats() {
     return;
   }
 
+  const pct = (count, total) => (total ? (count / total) * 100 : 0).toFixed(1) + '%';
   table.innerHTML =
     '<thead><tr><th>Attempted level</th><th>Attempts</th><th>Success</th><th>Fail</th><th>Destroyed</th>' +
-    '<th>Red</th><th>Rate</th></tr></thead><tbody>' +
+    '<th>Red</th><th>Red prevention</th><th>Success Rate</th><th>Failure Rate</th>' +
+    '<th>Destruction Rate</th>' +
+    '<th title="Percentage of failures that reduced durability.">Red Rate</th>' +
+    '<th title="Percentage of failures where Steady prevented durability loss.">Red Prevention Rate</th></tr></thead><tbody>' +
     levels.map(level => {
       const b = s.levels[level];
-      const pct = b.attempts ? ((b.successes / b.attempts) * 100).toFixed(1) : '0.0';
       return `<tr><td>+${level + 1}</td><td>${formatNumber(b.attempts)}</td>` +
         `<td>${formatNumber(b.successes)}</td><td>${formatNumber(b.failures)}</td>` +
         `<td>${formatNumber(b.destructions)}</td><td>${formatNumber(b.degradations)}</td>` +
-        `<td>${pct}%</td></tr>`;
+        `<td>${formatNumber(b.absorbed)}</td><td>${pct(b.successes, b.attempts)}</td>` +
+        `<td>${pct(b.failures, b.attempts)}</td><td>${pct(b.destructions, b.attempts)}</td>` +
+        `<td>${pct(b.degradations, b.failures)}</td><td>${pct(b.absorbed, b.failures)}</td></tr>`;
     }).join('') + '</tbody>';
 }
 
