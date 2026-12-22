@@ -49,10 +49,11 @@ Destruction (Vanish) should be 0% when enhancing items currently at +0 through +
 in both base and calculated tables. These are advisory only: rates are unchanged and
 enhancement is not blocked.
 
-Default success, vanish, and durability-reduction rates use the real-game adjustment
-(Trial 9 in `simulation-results-steady5-lucky9.md`): a seeded 10,000-item run with
-Steady on items at +5, Lucky on items at +9, and Avatar and Premium active. All four
-global targets were within 3% in that run; per-level observations are approximate.
+Default success, vanish, and durability-reduction rates are a monotone fit to real-game
+per-level observations (Trial 25 in `simulation-results-steady5-lucky9.md`), checked with
+10,000-item runs with Steady on items at +5, Lucky on items at +9, and Avatar and Premium
+active. All four global targets were within 2% on three seeds. The +4 to +5 attempt is not
+guaranteed: with Avatar and Premium it succeeds 91.4% of the time and otherwise resets.
 Existing saved rates are preserved. Use
 **Reset base rates and modifiers to defaults** in the Rate configuration section at the top
 of the Enhancement Rates tab to restore both tables.

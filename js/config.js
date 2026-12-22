@@ -44,19 +44,19 @@ function clamp(value, min, max) {
 
 function defaultDegrade(level) {
   if (level <= 5) return 0;
-  if (level === 6) return 56;
-  if (level <= 8) return 79;
-  if (level <= 12) return 84;
-  return 94;
+  if (level === 6) return 5.8;
+  if (level <= 11) return 95.3;
+  if (level <= 13) return 98;
+  return 100;
 }
 
 /** Base chances per level, assuming an attempt with an elixir and a lucky powder. */
 function defaultRates() {
   const rates = [
-    [100, 0], [100, 0], [100, 0], [100, 0], [100, 0],
-    [76, 18], [69, 22], [60, 25], [47, 34],
-    [41, 36], [37, 39], [32, 42], [29, 43],
-    [19, 47],
+    [100, 0], [100, 0], [100, 0], [100, 0], [77.4, 0],
+    [77.4, 18.4], [77.4, 18.4], [77.4, 18.7], [36.1, 39.1],
+    [36.1, 39.1], [31.4, 42.3], [31.4, 42.8], [31.4, 42.8],
+    [31.4, 42.8],
     [8, 56], [6, 63], [3, 70], [1, 77],
     [0, 84], [0, 91], [0, 98], [0, 99]
   ];

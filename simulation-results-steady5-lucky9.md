@@ -1,6 +1,6 @@
 # Steady on +5, Lucky on +9: 10,000-item calibration
 
-**Run 11 is the historical calibration; Trial 9 in the real-game adjustment below is
+**Run 11 is the historical calibration; Trial 25 in the real-game adjustment below is
 the current default.** Run 11 used 10,000 fresh items, of which 9,806 vanished and 194
 reached +14. No item lost durability in any run. Run 10 was the first trial within 10%.
 The [earlier calibration](./simulation-results.md) used the stones one level later.
@@ -192,7 +192,7 @@ also recorded but were not a separately constrained fifth target.
 | 6 | same as Trial 5 | 60/75/75/80/90 | 9,806 | 194 | 192,409 | 15,450 | 18,863 |
 | 7 | same as Trial 5 | 59/76/76/81/91 | 9,806 | 194 | 192,409 | 15,450 | 18,941 |
 | 8 | same as Trial 5 | 57/78/78/83/93 | 9,806 | 194 | 192,409 | 15,450 | 19,118 |
-| 9 (selected) | same as Trial 5 | 56/79/79/84/94 | 9,806 | 194 | 192,409 | 15,450 | 19,206 |
+| 9 (selected in the first adjustment) | same as Trial 5 | 56/79/79/84/94 | 9,806 | 194 | 192,409 | 15,450 | 19,206 |
 | 10 (not selected) | same as Trial 5 | 55/80/80/85/95 | 9,806 | 194 | 192,409 | 15,450 | 19,300 |
 
 Trials 2 and 4 exceeded the ±3% Lucky or Steady upper bound; Trial 10's Steady
@@ -201,7 +201,7 @@ more margin while moving the Red schedule another point toward the observed
 per-level failure/Steady-consumption behavior. Its four global metrics are all
 within 3%: Lucky +2.12%, Steady +2.49%, elixirs -0.02%, and destroyed items +0.57%.
 
-The selected defaults are UI rows +1…+5 at `100/0/0`, then the following
+The selected defaults from the first adjustment (since superseded by Trial 25) were UI rows +1…+5 at `100/0/0`, then the following
 `success/vanish/Red` values:
 
 | UI row | +6 | +7 | +8 | +9 | +10 | +11 | +12 | +13 | +14 | +15…+22 |
@@ -218,7 +218,7 @@ observations:
 | +5 | 100/0/0 | 91.2/8.8/0 | 1,429 |
 | +6 | 90/6/4 | 90.3/5.3/4.4 | 1,304 |
 | +7 | 83/9/8 | 90.6/5.0/4.4 | 1,178 |
-| +8 | 74/11/15 | 91.6/3.7/4.7 | 1,067 |
+| +8 | 74/15/11 | 91.6/3.7/4.7 | 1,067 |
 | +9 | 61/19/20 | 49.2/25.3/25.5 | 977 |
 | +10 | 59/23/18 | 55.7/23.9/20.4 | 481 |
 | +11 | 55/24/21 | 48.1/27.6/24.3 | 268 |
@@ -231,5 +231,93 @@ totals do not equal the prior row's successes), and several later rows have smal
 sample counts. The monotone success/vanish constraints also prevent matching
 every observed per-level rate independently. The selected schedule therefore
 makes incremental changes, preserves valid progression, and prioritizes the
-global targets over isolated row fits. The +4 to +5 row remains guaranteed at
-100% as previously required, despite the capture's failures there.
+global targets over isolated row fits. The +4 to +5 row remained guaranteed at
+100% in this first adjustment, despite the capture's failures there.
+
+## Real-game adjustment including +4 to +5
+
+The game's +4 → +5 attempt succeeds 1,303 / 1,429 = 91.2% of the time, with
+the other 8.8% resetting and none vanishing. Trials 11–25 also adjust UI row +5 (current +4). They use the same setup,
+seed, targets and ±3% bands as Trials 0–10. Vectors list `success/vanish` for UI rows
++5 through +14; where only some rows are listed, the rest match Trial 9.
+
+| Trial | Changed rates | Red vector | Destroyed | Reached +14 | Elixirs | Lucky | Steady |
+|---:|---|---|---:|---:|---:|---:|---:|
+| 11 | UI +5 at 83/0 | as Trial 9 | 9,812 | 188 | 195,735 | 15,549 | 19,162 |
+| 12 | UI +5 at 80/0 | as Trial 9 | 9,808 | 192 | 199,595 | 15,438 | 19,201 |
+| 13 | UI +5 at 77/0 | as Trial 9 | 9,809 | 191 | 203,815 ✗ | 15,505 | 19,217 |
+| 14 | Trial 13 + UI +7…+9 at 71/21, 63/24, 45/35 | as Trial 9 | 9,808 | 192 | 203,601 ✗ | 15,839 ✗ | 19,077 |
+| 15 | Trial 13 + UI +7…+9 at 72/20, 64/23, 44/35 | as Trial 9 | 9,799 | 201 | 208,996 ✗ | 16,290 ✗ | 19,498 ✗ |
+| 16 | Trial 13 + UI +7…+9 at 73/19, 66/22, 43/36 | as Trial 9 | 9,791 | 209 | 211,423 ✗ | 16,833 ✗ | 19,646 ✗ |
+| 17 | 77/0, 76/18, 71/21, 64/23, 44/35, 40/37, 35/40, 31/43, 28/44, 19/47 | as Trial 9 | 9,824 | 176 | 205,085 ✗ | 15,507 | 19,224 |
+| 18 | 77/0, 76/18, 73/20, 68/22, 42/37, 39/38, 34/41, 30/44, 28/45, 20/47 | as Trial 9 | 9,812 | 188 | 199,290 ✗ | 15,442 | 18,628 |
+| 19 | 77/0, 76/18, 74/19, 72/20, 39/38, 37/38, 32/41, 29/45, 27/45, 20/47 | as Trial 9 | 9,831 | 169 | 204,256 ✗ | 15,372 | 19,034 |
+| 20 | 77/0, 76/18, 76/18, 76/18, 36/39, 36/39, 30/42, 28/46, 26/46, 20/47 | as Trial 9 | 9,845 | 155 | 206,593 ✗ | 15,349 | 19,173 |
+| 21 | 94.3/0, 76.2/18.1, 71/21.1, 64.2/23.4, 44.3/35.3, 39.8/36.8, 35.6/39.8, 31.9/42.2, 29.6/43, 22.1/46 | 43.5/83.1/83.1/86.8/86.8/86.8/87.5/95/95.5 | 9,799 | 201 | 192,366 | 15,631 ✗ | 19,264 |
+| 22 | 88.6/0, 76.4/18.2, 72.9/20.2, 68.4/21.9, 41.6/36.6, 38.6/37.6, 34.2/40.7, 31.7/42.4, 30.2/42.9, 25.2/44.9 | 30.9/87.2/87.2/89.7/89.7/89.7/91/96/97 | 9,788 | 212 | 189,197 | 15,400 | 19,007 |
+| 23 | 82.9/0, 76.6/18.3, 74.9/19.3, 72.6/20.3, 38.8/37.8, 37.3/38.3, 32.8/41.5, 31.6/42.6, 30.8/42.8, 28.3/43.8 | 18.3/91.2/91.2/92.5/92.5/92.5/94.5/97/98.5 | 9,781 | 219 | 192,975 | 15,553 | 19,130 |
+| 24 | 77.2/0, 76.8/18.4, 76.8/18.4, 76.8/18.7, 36.1/39.1, 36.1/39.1, 31.4/42.3, 31.4/42.8, 31.4/42.8, 31.4/42.8 | 5.8/95.3/95.3/95.3/95.3/95.3/98/98/100 | 9,762 | 238 | 197,556 | 15,335 | 18,994 |
+| **25 (selected)** | 77.4/0, 77.4/18.4, 77.4/18.4, 77.4/18.7, 36.1/39.1, 36.1/39.1, 31.4/42.3, 31.4/42.8, 31.4/42.8, 31.4/42.8 | 5.8/95.3/95.3/95.3/95.3/95.3/98/98/100 | 9,764 | 236 | 196,261 | 15,419 | 18,899 |
+
+✗ marks a metric outside its ±3% band. Red vectors for Trials 21–25 are listed for UI
+rows +6 through +14; rows +15…+22 repeat the +14 value. Success/vanish for rows +15…+22
+are unchanged (8/56, 6/63, 3/70, 1/77, 0/84, 0/91, 0/98, 0/99).
+
+**Findings.** Trials 11–13 show the cost of a non-guaranteed +4: each 8–9% reset
+there sends an item back to +0, adding about 11,000 elixirs. Simply raising +6/+7
+success (Trials 14–16) made it worse, because more items reach expensive high levels.
+An exact Markov-chain model of the Auto controller (states: level and steady flag)
+reproduced the simulator within about 1% and showed that the **observed rates alone
+imply** 195,649 elixirs (+1.66%), 14,984 Lucky (-0.96%), 18,767 Steady (+0.14%) and
+9,681 destroyed (-0.71%). The tension came from the monotone rules, not the game data.
+
+Trials 21–24 therefore move from Trial 9 toward a weighted (by observed attempts)
+monotone fit of the observed base rates, in 25% steps. Red was fitted the same way to the observed Steady burns per
+reset. Trial 21 overshot Lucky; Trials 22–24 passed. Trial 24's elixirs (+2.65%,
+expected +2.13%) left little margin. A small constrained search around the fit
+found Trial 25: it raises current +4…+7 success by at most 0.6 points. That keeps every expected global within 1%
+(elixirs +0.82%, Lucky +0.90%, Steady -0.14%, destroyed +0.05%).
+
+Trial 25 on two more seeds, not tuned on:
+
+| Seed | Lucky | Steady | Elixirs | Destroyed | At +14 |
+|---:|---:|---:|---:|---:|---:|
+| 20261213 | 15,419 (+1.91%) | 18,899 (+0.85%) | 196,261 (+1.98%) | 9,764 (+0.14%) | 236 |
+| 1 | 15,243 (+0.75%) | 18,769 (+0.15%) | 194,855 (+1.25%) | 9,749 (-0.01%) | 251 |
+| 424242 | 15,254 (+0.82%) | 18,764 (+0.13%) | 194,576 (+1.10%) | 9,758 (+0.08%) | 242 |
+
+Selected defaults (Trial 25):
+
+| UI row | +1…+4 | +5 | +6 | +7 | +8 | +9 | +10 | +11 | +12 | +13 | +14 | +15…+22 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Success/vanish | 100/0 | 77.4/0 | 77.4/18.4 | 77.4/18.4 | 77.4/18.7 | 36.1/39.1 | 36.1/39.1 | 31.4/42.3 | 31.4/42.8 | 31.4/42.8 | 31.4/42.8 | unchanged |
+| Red | 0 | 0 | 5.8 | 95.3 | 95.3 | 95.3 | 95.3 | 95.3 | 98 | 98 | 100 | 100 |
+
+Effective `success/reset/vanish` with Avatar, Premium and (from current +9) Lucky, versus observed
+and the seeded Trial 25 run (`S/F/V`, per attempt):
+
+| UI row | Effective | Observed | Trial 25 simulated |
+|---:|---:|---:|---:|
+| +5 | 91.4/8.6/0 | 91.2/8.8/0 | 91.4/8.6/0.0 |
+| +6 | 91.4/4.2/4.4 | 90.3/5.3/4.4 | 91.5/4.3/4.2 |
+| +7 | 91.4/4.2/4.4 | 90.6/5.0/4.4 | 91.5/4.4/4.1 |
+| +8 | 91.4/3.9/4.7 | 91.6/3.7/4.7 | 91.6/3.7/4.7 |
+| +9 | 50.1/24.8/25.1 | 49.2/25.3/25.5 | 50.3/25.2/24.4 |
+| +10 | 54.1/24.8/21.1 | 55.7/23.9/20.4 | 53.1/24.7/22.1 |
+| +11 | 49.4/26.3/24.3 | 48.1/27.6/24.3 | 49.2/26.5/24.3 |
+| +12 | 49.4/25.8/24.8 | 45.7/26.4/27.9 | 48.8/26.0/25.2 |
+| +13 | 49.4/25.8/24.8 | 53.2/25.8/21.0 | 51.1/24.1/24.7 |
+| +14 | 49.4/25.8/24.8 | 65.7/14.3/20.0 | 46.6/27.5/25.9 |
+
+Attempt-weighted mean absolute error against the observations, from the +4 → +5 row upward:
+
+| Schedule | Success | Reset | Vanish | Steady burn per reset |
+|---|---:|---:|---:|---:|
+| Trial 9 | 8.31 pp | 5.58 pp | 2.87 pp | 13.50 pp |
+| Trial 25 | 0.88 pp | 0.66 pp | 0.23 pp | 1.44 pp |
+
+The real game has a sharp step between attempting +8 and +9 (success about 91% → 49%).
+The monotone fit keeps it rather than smoothing it away. Rows +12 to +14 (UI) share one success/vanish
+value because their small observed samples (129, 62 and 35 attempts) are not monotone. The Red
+jump from 5.8% (UI +6) to 95.3% (UI +7) follows the capture, where only 4 of 69 resets
+from +5 consumed the Steady Stone.

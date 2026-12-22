@@ -24,19 +24,22 @@ const row = (success, destroy, degrade = 0) => ({ success, destroy, degrade });
 test('default base rates match the real-game-adjusted +5 steady and +9 lucky simulation', () => {
   const { State, rateConfigurationError, computeChances } = game();
   const expected = [
-    [100, 0], [100, 0], [100, 0], [100, 0], [100, 0],
-    [76, 18], [69, 22], [60, 25], [47, 34],
-    [41, 36], [37, 39], [32, 42], [29, 43],
-    [19, 47], [8, 56], [6, 63], [3, 70], [1, 77],
+    [100, 0], [100, 0], [100, 0], [100, 0], [77.4, 0],
+    [77.4, 18.4], [77.4, 18.4], [77.4, 18.7], [36.1, 39.1],
+    [36.1, 39.1], [31.4, 42.3], [31.4, 42.8], [31.4, 42.8],
+    [31.4, 42.8], [8, 56], [6, 63], [3, 70], [1, 77],
     [0, 84], [0, 91], [0, 98], [0, 99]
   ];
   assert.deepEqual(Array.from(State.config.rates, r => [r.success, r.destroy]), expected);
   assert.deepEqual(Array.from(State.config.rates, r => r.degrade),
-    [0, 0, 0, 0, 0, 56, 79, 79, 84, 84, 84, 84, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94]);
+    [0, 0, 0, 0, 0, 5.8, 95.3, 95.3, 95.3, 95.3, 95.3, 98, 98, 100, 100, 100, 100, 100, 100, 100, 100, 100]);
   assert.equal(rateConfigurationError(), '');
+  const attempt4 = computeChances(4, { avatar: true, premium: true });
+  assert.ok(Math.abs(attempt4.success - 91.4) < 1e-9);
+  assert.equal(attempt4.destroy, 0);
   const chances = computeChances(10, { lucky: 1, avatar: true, premium: true });
-  assert.equal(chances.success, 55);
-  assert.equal(chances.destroy, 21);
+  assert.ok(Math.abs(chances.success - 49.4) < 1e-9);
+  assert.ok(Math.abs(chances.destroy - 24.3) < 1e-9);
 });
 
 test('decimal reset has no 1% floor; zero is allowed only at exactly 100% success', () => {
@@ -101,7 +104,7 @@ test('success and vanish caps are applied after all modifiers and used by enhanc
   const { State, computeRates, computeChances, performAttempt, rateConfigurationError } = game();
   assert.equal(rateConfigurationError(), '');
   const ctx = { lucky: 6, avatar: true, premium: true, jobsuit: true };
-  for (let level = 0; level < 5; level++) {
+  for (let level = 0; level < 4; level++) {
     const { chances, capped } = computeRates(level, ctx);
     assert.equal(chances.success, 100);
     assert.equal(chances.destroy, 0);
