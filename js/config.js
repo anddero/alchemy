@@ -108,6 +108,10 @@ function defaultCharacter() {
   return { avatar: false, premium: false, jobsuit: false };
 }
 
+function emptyLevelStats() {
+  return { attempts: 0, successes: 0, failures: 0, destructions: 0, degradations: 0, absorbed: 0 };
+}
+
 function emptyStats() {
   return {
     elapsedMs: 0,
@@ -126,7 +130,7 @@ function emptyStats() {
     luckyUsed: 0,
     steadyUsed: 0,
     bestLevel: 0,
-    levels: {} // level -> { attempts, successes, failures, destructions, degradations, absorbed }
+    levels: {}
   };
 }
 

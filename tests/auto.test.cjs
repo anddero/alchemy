@@ -231,7 +231,7 @@ test('an already reached limit blocks starting and in-flight attempts or stone a
   assert.equal(sim.elements['btn-auto-start'].disabled, false);
 });
 
-test('invalid saved limits are reported, and saves without the new setting remain unlimited', () => {
+test('invalid item limits are reported and saves missing the limit are rejected', () => {
   const sim = game();
   const { State, Auto } = sim;
   for (const limit of [-1, 0.5, '2', NaN]) {
@@ -243,9 +243,9 @@ test('invalid saved limits are reported, and saves without the new setting remai
   }
   State.auto.itemLimit = 10;
   const save = sim.serialize();
-  sim.applySave(JSON.parse(JSON.stringify(save)));
+  assert.equal(sim.applySave(JSON.parse(JSON.stringify(save))), true);
   assert.equal(State.auto.itemLimit, 10);
   delete save.auto.itemLimit;
-  sim.applySave(save);
-  assert.equal(State.auto.itemLimit, 0);
+  assert.equal(sim.applySave(save), false);
+  assert.equal(State.auto.itemLimit, 10);
 });

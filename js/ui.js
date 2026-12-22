@@ -978,19 +978,18 @@ function initEvents() {
   });
 
   $('btn-import').addEventListener('click', () => {
-    try {
-      applySave(JSON.parse($('save-data').value));
-      renderRatesTable();
-      renderModifiersTable();
-      renderCalcTable();
-      renderSettings();
-      bindAutoInputs();
-      renderLog();
-      renderAll();
-      saveState();
-    } catch (err) {
-      alert('Invalid save data.');
+    if (!applySaveText($('save-data').value)) {
+      alert('Invalid save data. Only the current save format is supported.');
+      return;
     }
+    renderRatesTable();
+    renderModifiersTable();
+    renderCalcTable();
+    renderSettings();
+    bindAutoInputs();
+    renderLog();
+    renderAll();
+    saveState();
   });
 
   $('btn-reset-all').addEventListener('click', () => {
@@ -1014,7 +1013,6 @@ function initEvents() {
 document.addEventListener('DOMContentLoaded', () => {
   loadState();
   statsResume(State.stats);
-  if (!State.stats.totalItems) State.stats.totalItems = countType(State.inventory, 'item');
   initTabs();
   initEvents();
   bindAutoInputs();

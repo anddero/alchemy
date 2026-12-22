@@ -7,6 +7,8 @@ item enhancement (alchemy).
 
 Open `index.html` in a browser. No build step, no server required. The whole state
 (inventory, storage, character buffs, rate tables, settings) is persisted in `localStorage`.
+Only the current save format is supported. An incompatible browser save is discarded
+on startup. Importing an incompatible save shows an error and leaves the active game unchanged.
 
 ## Alchemy window
 
@@ -54,8 +56,7 @@ per-level observations (Trial 25 in `simulation-results-steady5-lucky9.md`), che
 10,000-item runs with Steady on items at +5, Lucky on items at +9, and Avatar and Premium
 active. All four global targets were within 2% on three seeds. The +4 to +5 attempt is not
 guaranteed: with Avatar and Premium it succeeds 91.4% of the time and otherwise resets.
-Existing saved rates are preserved. Use
-**Reset base rates and modifiers to defaults** in the Rate configuration section at the top
+Use **Reset base rates and modifiers to defaults** in the Rate configuration section at the top
 of the Enhancement Rates tab to restore both tables.
 
 Invalid rows and fields are highlighted, not corrected. Until all base rows are valid,
@@ -88,8 +89,7 @@ manual play with start / pause / reset recording controls.
 
 Per level, **Red** counts durability losses and **Red prevention** counts losses absorbed by
 Steady. Success, failure (reset), and destruction rates use all attempts at that level.
-**Red Rate** and **Red Prevention Rate** use only failures and show 0.0% when there are none. Older saves
-start with zero recorded preventions; reset stats for a fresh comparison.
+**Red Rate** and **Red Prevention Rate** use only failures and show 0.0% when there are none.
 
 **Limit to (items)** stops auto alchemy when the statistics totals for vanished items plus
 items that reached the target reach the limit. Existing statistics count, including across

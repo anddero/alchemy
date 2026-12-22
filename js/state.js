@@ -139,17 +139,7 @@ function selectedItem() {
 /* ---------------- persistence ---------------- */
 
 function serialize() {
-  return {
-    version: 2,
-    config: State.config,
-    auto: State.auto,
-    character: State.character,
-    inventory: State.inventory,
-    storage: State.storage,
-    alchemy: State.alchemy,
-    log: State.log,
-    stats: State.stats
-  };
+  return { ...State };
 }
 
 function saveState() {
@@ -160,36 +150,81 @@ function saveState() {
   }
 }
 
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+// Use the current defaults for fixed fields and predicates for variable fields.
+function matchesSaveShape(value, shape) {
+  if (typeof shape === 'function') return shape(value);
+  if (typeof shape === 'number') return Number.isSafeInteger(value) && value >= 0;
+  if (!isRecord(shape)) return typeof value === typeof shape;
+  return isRecord(value) && Object.keys(value).length === Object.keys(shape).length &&
+    Object.entries(shape).every(([key, field]) => Object.hasOwn(value, key) && matchesSaveShape(value[key], field));
+}
+
+function validSavedContainer(container, cols, rows, pages, stackGear) {
+  const fields = { ...makeSpec('item'), qty: 1 };
+  function validSlot(slot) {
+    if (slot === null) return true;
+    if (!isRecord(slot) || typeof slot.type !== 'string' || !Object.hasOwn(ITEM_TYPES, slot.type)) return false;
+    const shape = Object.hasOwn(slot, 'counted') ? { ...fields, counted: false } : fields;
+    return matchesSaveShape(slot, shape) && slot.level <= MAX_LEVEL &&
+      slot.steady <= MAX_STEADY && slot.lucky <= MAX_LUCKY &&
+      slot.qty > 0 && slot.qty <= (isStackable(container, slot.type) ? STACK_MAX : 1);
+  }
+  return matchesSaveShape(container, {
+    cols: n => n === cols, rows: n => n === rows, stackGear: flag => flag === stackGear,
+    slots: slots => Array.isArray(slots) && slots.length === cols * rows * pages && slots.every(validSlot)
+  });
+}
+
+function validSave(data) {
+  const rate = value => value === '' || Number.isFinite(value);
+  const row = { success: rate, destroy: rate, degrade: rate };
+  const bucket = emptyLevelStats();
+  return matchesSaveShape(data, {
+    config: {
+      ...defaultConfig(),
+      inventoryPages: n => Number.isInteger(n) && n >= 1 && n <= 10,
+      storagePages: n => Number.isInteger(n) && n >= 1 && n <= 20,
+      rates: rows => Array.isArray(rows) && rows.length === MAX_LEVEL && rows.every(r => matchesSaveShape(r, row)),
+      modifiers: Object.fromEntries(MODIFIER_KEYS.map(key => [key, row]))
+    },
+    auto: defaultAutoConfig(),
+    character: defaultCharacter(),
+    inventory: c => validSavedContainer(c, INVENTORY_COLS, INVENTORY_ROWS, data.config.inventoryPages, false),
+    storage: c => validSavedContainer(c, STORAGE_COLS, STORAGE_ROWS, data.config.storagePages, true),
+    alchemy: {
+      itemIndex: i => i === null || (Number.isInteger(i) && data.inventory.slots[i]?.type === 'item'),
+      consumable: type => type === null || type === 'elixir' || STONE_TYPES.includes(type),
+      powder: false
+    },
+    log: log => Array.isArray(log) && log.length <= MAX_LOG_LINES &&
+      log.every(entry => matchesSaveShape(entry, { time: '', message: '', kind: '' })),
+    stats: {
+      ...emptyStats(),
+      resumedAt: time => time === null || Number.isSafeInteger(time),
+      levels: levels => isRecord(levels) && Object.entries(levels).every(([level, counts]) =>
+        /^(0|[1-9]\d*)$/.test(level) && Number(level) < MAX_LEVEL && matchesSaveShape(counts, bucket))
+    }
+  });
+}
+
 function applySave(data) {
-  if (!data || typeof data !== 'object') return false;
-
-  State.config = Object.assign(defaultConfig(), data.config);
-  if (!Array.isArray(State.config.rates) || State.config.rates.length !== MAX_LEVEL) {
-    State.config.rates = defaultRates();
-  }
-  State.config.modifiers = Object.assign(defaultModifiers(), State.config.modifiers);
-  State.auto = Object.assign(defaultAutoConfig(), data.auto);
-  State.character = Object.assign(defaultCharacter(), data.character);
-
-  State.inventory = makeContainer(INVENTORY_COLS, INVENTORY_ROWS, State.config.inventoryPages, false);
-  State.storage = makeContainer(STORAGE_COLS, STORAGE_ROWS, State.config.storagePages, true);
-  if (data.inventory && Array.isArray(data.inventory.slots)) {
-    State.inventory.slots = data.inventory.slots;
-    resizeContainer(State.inventory, State.config.inventoryPages);
-  }
-  if (data.storage && Array.isArray(data.storage.slots)) {
-    State.storage.slots = data.storage.slots;
-    resizeContainer(State.storage, State.config.storagePages);
-  }
-
-  State.alchemy = Object.assign({ itemIndex: null, consumable: null, powder: false }, data.alchemy);
-  State.log = Array.isArray(data.log) ? data.log.slice(-MAX_LOG_LINES) : [];
-  State.stats = Object.assign(emptyStats(), data.stats);
-  for (const bucket of Object.values(State.stats.levels)) {
-    bucket.absorbed ??= 0;
-  }
+  if (!validSave(data)) return false;
+  Object.assign(State, data);
   State.stats.resumedAt = null;
   return true;
+}
+
+function applySaveText(raw) {
+  try {
+    return applySave(JSON.parse(raw));
+  } catch (err) {
+    if (!(err instanceof SyntaxError)) throw err;
+    return false;
+  }
 }
 
 function newGame() {
@@ -207,20 +242,24 @@ function newGame() {
   addItems(State.inventory, makeSpec('powder'), 100);
   addItems(State.inventory, makeSpec('lucky'), 100);
   addItems(State.inventory, makeSpec('steady'), 100);
-  addItems(State.inventory, makeSpec('item', 0, false, false, 0), 20);}
+  State.stats.totalItems = addItems(State.inventory, makeSpec('item'), 20);
+}
 
 function loadState() {
-  let raw = null;
+  let raw;
   try {
     raw = localStorage.getItem(SAVE_KEY);
   } catch (err) {
-    raw = null;
+    console.warn('Could not read saved state', err);
+    return newGame();
   }
-  if (raw) {
+  if (raw !== null) {
+    if (applySaveText(raw)) return;
+    console.warn('Invalid or incompatible save, starting fresh.');
     try {
-      if (applySave(JSON.parse(raw))) return;
+      localStorage.removeItem(SAVE_KEY);
     } catch (err) {
-      console.warn('Corrupt save, starting fresh', err);
+      console.warn('Could not remove invalid save', err);
     }
   }
   newGame();

@@ -251,9 +251,7 @@ function recordAttempt(stats, level, result) {
   stats.elixirsUsed += result.consumed.elixir;
   stats.powdersUsed += result.consumed.powder;
 
-  const bucket = stats.levels[level] || (stats.levels[level] = {
-    attempts: 0, successes: 0, failures: 0, destructions: 0, degradations: 0, absorbed: 0
-  });
+  const bucket = stats.levels[level] ??= emptyLevelStats();
   bucket.attempts++;
 
   if (result.outcome === 'success') {

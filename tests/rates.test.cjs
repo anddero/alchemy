@@ -4,9 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function game(elements = {}) {
+function game(elements = {}, localStorage = { setItem() {} }) {
   const context = vm.createContext({
-    localStorage: { setItem() {} }, clearTimeout,
+    localStorage, clearTimeout,
     document: { addEventListener() {}, getElementById: id => elements[id] }
   });
   for (const file of ['config', 'state', 'engine', 'auto', 'ui']) {
@@ -15,7 +15,7 @@ function game(elements = {}) {
   return vm.runInContext(`newGame(); ({
     State, Auto, baseChances, rateErrors, rateConfigurationError, computeRates, computeChances,
     performAttempt, startAuto, autoResolve, countType, renderCalcTable, validateRatesTable,
-    enhanceAvailability, applySelectedStone, recordAttempt, renderStats, applySave
+    enhanceAvailability, applySelectedStone, recordAttempt, renderStats, applySave, serialize, loadState
   })`, context);
 }
 
@@ -48,14 +48,58 @@ test('per-level Red and Red Prevention rates use failures, while outcome rates u
   ]);
 });
 
-test('older level statistics start counting preventions without losing saved counts', () => {
-  const { State, applySave, recordAttempt } = game();
-  const bucket = { attempts: 1, successes: 0, failures: 1, destructions: 0, degradations: 0 };
-  applySave({ stats: { levels: { 5: bucket, 6: { ...bucket, absorbed: 1 } } } });
+test('current saves round-trip statistics, slot positions and unfinished rate edits without a version', () => {
+  const { State, applySave, serialize, recordAttempt } = game();
   recordAttempt(State.stats, 5, { outcome: 'fail', absorbed: true, consumed: { elixir: 1, powder: 1 } });
+  State.inventory.slots[4] = null;
+  State.inventory.slots[5].counted = true;
+  State.alchemy.itemIndex = 5;
+  State.config.rates[0].success = '';
+  State.config.modifiers.avatar.success = -1.5;
+  const save = JSON.parse(JSON.stringify(serialize()));
+  assert.ok(!('version' in save));
+  assert.equal(applySave(save), true);
   assert.equal(State.stats.levels[5].absorbed, 1);
-  assert.equal(State.stats.levels[5].failures, 2);
-  assert.equal(State.stats.levels[6].absorbed, 1);
+  assert.equal(State.inventory.slots[4], null);
+  assert.equal(State.inventory.slots[5].counted, true);
+  assert.equal(State.config.rates[0].success, '');
+  assert.equal(State.config.modifiers.avatar.success, -1.5);
+});
+
+test('incompatible imports leave the active game untouched and incompatible stored saves are discarded', () => {
+  const storage = new Map();
+  const { State, applySave, serialize, loadState, recordAttempt } = game({}, {
+    getItem: key => storage.get(key) ?? null,
+    removeItem: key => storage.delete(key)
+  });
+  State.character.avatar = true;
+  recordAttempt(State.stats, 5, { outcome: 'fail', absorbed: true, consumed: { elixir: 1, powder: 1 } });
+  const original = JSON.stringify(serialize());
+  for (const change of [
+    save => { save.version = 2; },
+    save => { delete save.stats.levels[5].absorbed; },
+    save => { save.stats.levels[5].absorbed = '1'; },
+    save => { save.config.rates.pop(); },
+    save => { delete save.config.modifiers.lucky; },
+    save => { save.inventory.slots[4].steady = false; },
+    save => { save.storage.slots.pop(); }
+  ]) {
+    const save = JSON.parse(original);
+    save.character.avatar = false;
+    change(save);
+    assert.equal(applySave(save), false);
+    assert.equal(JSON.stringify(serialize()), original);
+  }
+  const incompatible = JSON.parse(original);
+  delete incompatible.stats.levels[5].absorbed;
+  for (const raw of [JSON.stringify(incompatible), '{']) {
+    storage.set('silkroad-alchemy-sim', raw);
+    loadState();
+    assert.equal(storage.size, 0);
+    assert.equal(State.character.avatar, false);
+    assert.equal(State.stats.attempts, 0);
+    assert.equal(State.stats.totalItems, 20);
+  }
 });
 
 test('default base rates match the real-game-adjusted +5 steady and +9 lucky simulation', () => {
